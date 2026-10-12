@@ -224,6 +224,12 @@ class SoulseekService {
                             `Connection failed: ${err.message}`,
                             "ERROR"
                         );
+                        // Release sockets/listener from the failed attempt
+                        try {
+                            (slsk as any).disconnect?.();
+                        } catch {
+                            /* ignore */
+                        }
                         return reject(err);
                     }
                     this.client = client;
@@ -258,9 +264,39 @@ class SoulseekService {
             `Force disconnecting (was connected for ${uptime}s)`,
             "WARN"
         );
-        this.client = null;
+        this.destroyClient();
         this.connectedAt = null;
         this.lastConnectAttempt = 0; // Allow immediate reconnect
+    }
+
+    /**
+     * Drop the current connection so the next call reconnects. Used when
+     * something else (e.g. the settings "test connection" route) has taken
+     * over slsk-client's shared module-level state.
+     */
+    resetConnection(): void {
+        this.forceDisconnect();
+    }
+
+    /**
+     * Tear down the underlying slsk-client sockets and the incoming-peer
+     * listener (port 2234). slsk-client keeps these in module-level state, so
+     * merely dropping our reference leaks them: the stale listener causes
+     * EADDRINUSE and the stale server socket (same username) confuses the
+     * next login, which then surfaces as `timeout login`.
+     */
+    private destroyClient(): void {
+        try {
+            const c: any = this.client;
+            if (c && typeof c.destroy === "function") {
+                c.destroy();
+            } else {
+                (slsk as any).disconnect?.();
+            }
+        } catch {
+            /* best-effort cleanup */
+        }
+        this.client = null;
     }
 
     /**
@@ -1401,7 +1437,7 @@ class SoulseekService {
      * Disconnect from Soulseek
      */
     disconnect(): void {
-        this.client = null;
+        this.destroyClient();
         sessionLog("SOULSEEK", "Disconnected");
     }
 }

@@ -812,6 +812,25 @@ router.post("/test-soulseek", async (req, res) => {
 
         // Temporarily set credentials for test
         // The service will use the provided credentials
+        // slsk-client keeps its sockets in module-level state, so a second
+        // login would clobber the app's live session. If we're already
+        // connected with these exact credentials, report that instead.
+        const wasConnected = soulseekService.isConnected();
+        if (wasConnected) {
+            const stored = await getSystemSettings();
+            if (
+                stored?.soulseekUsername === username &&
+                stored?.soulseekPassword === password
+            ) {
+                return res.json({
+                    success: true,
+                    message: `Connected to Soulseek as "${username}"`,
+                    soulseekUsername: username,
+                    isConnected: true,
+                });
+            }
+        }
+
         try {
             // Try to connect with the provided credentials
             const slsk = require("slsk-client");
@@ -854,7 +873,13 @@ router.post("/test-soulseek", async (req, res) => {
                 soulseekUsername: username,
                 isConnected: true,
             });
+            if (wasConnected) {
+                // The test replaced the shared slsk-client state; make the
+                // service reconnect cleanly on next use.
+                soulseekService.resetConnection();
+            }
         } catch (connectError: any) {
+            if (wasConnected) soulseekService.resetConnection();
             logger.error(`[SOULSEEK-TEST] Error: ${connectError.message}`);
             res.status(401).json({
                 error: "Invalid Soulseek credentials or connection failed",
