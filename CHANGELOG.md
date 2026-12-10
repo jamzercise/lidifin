@@ -22,6 +22,10 @@ cannot.
 
 ### Added
 
+- **Acquisition pipeline characterization tests:** 26 tests locking the
+  download-source routing matrix (Soulseek vs Lidarr, primary/fallback,
+  P2002 race recovery, DownloadJob row creation) and 7 tests for stale-job
+  cleanup thresholds and cascades. Backend suite is now 439 tests.
 - **Jellyfin-first library:** artist, album, and library routes read Jellyfin
   directly rather than a mirrored copy. Adds Jellyfin-backed mix generators,
   metadata resolvers, per-track analysis storage, and MusicBrainz IDs for
@@ -93,6 +97,15 @@ cannot.
 - API keys are hashed at rest, outbound fetches are SSRF-safe, and secret
   handling was tightened across the board.
 - Production hardening pass, with TypeScript strict mode enabled.
+- **Dependency vulnerability sweep:** both packages are now `npm audit`-clean.
+  Backend upgrades: zod 3→4, sharp 0.34→0.35, bcrypt 5→6, swagger-jsdoc
+  6.2→6.3, plus `overrides` forcing patched qs/glob/minimatch into the
+  transitive tree. Frontend upgrades landed via `npm audit fix` (incl. Next.js
+  and DOMPurify advisories). zod 4 removed `ZodError.errors`; the `details`
+  field on 400 responses now carries zod 4 issue objects (`err.issues`).
+- **CI dependency-audit gate:** PR checks now run `npm audit
+  --audit-level=moderate` on both packages, so a vulnerable dependency tree
+  can no longer merge silently.
 
 ### Performance
 
