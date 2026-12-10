@@ -21,7 +21,7 @@ export function registerPlaylistItemRoutes(router: Router): void {
             if (!parsedBody.success) {
                 return res.status(400).json({
                     error: "Invalid request",
-                    details: parsedBody.error.errors,
+                    details: parsedBody.error.issues,
                 });
             }
             const { trackId } = parsedBody.data;
@@ -133,7 +133,7 @@ export function registerPlaylistItemRoutes(router: Router): void {
             if (error instanceof z.ZodError) {
                 return res
                     .status(400)
-                    .json({ error: "Invalid request", details: error.errors });
+                    .json({ error: "Invalid request", details: error.issues });
             }
             logger.error("Add track to playlist error:", error);
             res.status(500).json({ error: "Failed to add track to playlist" });

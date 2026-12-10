@@ -119,6 +119,34 @@ jobs:
               working-directory: frontend
               run: npx tsc --noEmit
 
+    dependency-audit:
+        name: Dependency Audit (npm audit)
+        runs-on: ubuntu-latest
+        # Gate so known-vulnerable dependency trees cannot merge. Both packages
+        # are currently audit-clean; --audit-level=moderate fails the PR on any
+        # new moderate+ advisory (incl. transitive). If an upstream advisory is
+        # unavoidable, bump the level here deliberately and note it in the PR.
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v4
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: "20"
+                  cache: "npm"
+                  cache-dependency-path: |
+                      backend/package-lock.json
+                      frontend/package-lock.json
+
+            - name: Audit backend dependencies
+              working-directory: backend
+              run: npm audit --audit-level=moderate
+
+            - name: Audit frontend dependencies
+              working-directory: frontend
+              run: npm audit --audit-level=moderate
+
     build-docker:
         name: Docker Build Check
         runs-on: ubuntu-latest
