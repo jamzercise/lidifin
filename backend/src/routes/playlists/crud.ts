@@ -56,7 +56,7 @@ export function registerPlaylistCrudRoutes(router: Router): void {
             if (error instanceof z.ZodError) {
                 return res
                     .status(400)
-                    .json({ error: "Invalid request", details: error.errors });
+                    .json({ error: "Invalid request", details: error.issues });
             }
             logger.error("Create playlist error:", error);
             res.status(500).json({ error: "Failed to create playlist" });
@@ -362,7 +362,7 @@ export function registerPlaylistCrudRoutes(router: Router): void {
             if (error instanceof z.ZodError) {
                 return res
                     .status(400)
-                    .json({ error: "Invalid request", details: error.errors });
+                    .json({ error: "Invalid request", details: error.issues });
             }
             logger.error("Update playlist error:", error);
             res.status(500).json({ error: "Failed to update playlist" });

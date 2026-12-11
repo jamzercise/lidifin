@@ -569,6 +569,7 @@ cp .env.example backend/.env    # then set SETTINGS_ENCRYPTION_KEY and SESSION_S
 # 3. Backend
 cd backend
 npm install
+npx prisma generate      # generates the Prisma client types tsc needs
 npx prisma migrate deploy
 npm run dev          # API on :3006
 npm run worker       # background worker, separate terminal

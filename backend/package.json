@@ -8,7 +8,10 @@
         "url": "https://github.com/jamzercise/lidifin.git"
     },
     "overrides": {
-        "tar": "^7.4.3"
+        "tar": "^7.4.3",
+        "qs": "^6.17.1",
+        "glob": "^15.0.3",
+        "minimatch": "^11.0.12"
     },
     "scripts": {
         "dev": "tsx watch src/index.ts",
@@ -30,7 +33,7 @@
         "@ffmpeg-installer/ffmpeg": "^1.1.0",
         "@prisma/client": "^5.22.0",
         "axios": "^1.6.2",
-        "bcrypt": "^5.1.1",
+        "bcrypt": "^6.0.0",
         "bullmq": "^5.76.4",
         "connect-redis": "^7.1.0",
         "cors": "^2.8.5",
@@ -54,13 +57,13 @@
         "qrcode": "^1.5.4",
         "redis": "^4.6.10",
         "rss-parser": "^3.13.0",
-        "sharp": "^0.34.5",
+        "sharp": "^0.35.6",
         "slsk-client": "^1.1.0",
         "speakeasy": "^2.0.0",
-        "swagger-jsdoc": "^6.2.8",
+        "swagger-jsdoc": "^6.3.0",
         "swagger-ui-express": "^5.0.1",
         "yt-dlp-wrap": "^2.3.12",
-        "zod": "^3.22.4"
+        "zod": "^4.6.7"
     },
     "devDependencies": {
         "@types/bcrypt": "^5.0.2",
