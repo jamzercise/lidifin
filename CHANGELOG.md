@@ -22,6 +22,13 @@ cannot.
 
 ### Added
 
+- **Feature registry (backend foundation for disabling features):** a typed
+  registry of user-facing features and their external integrations, with a
+  resolver as the single availability chokepoint. New `GET /api/features`
+  reports resolved availability and admin-only `PATCH /api/features` toggles
+  features per instance. Audiobookshelf route guards and the whole podcasts
+  surface now resolve through the registry (podcasts get a new
+  `podcastsEnabled` setting, default on; disabled podcasts routes return 404).
 - **Acquisition pipeline characterization tests:** 26 tests locking the
   download-source routing matrix (Soulseek vs Lidarr, primary/fallback,
   P2002 race recovery, DownloadJob row creation) and 7 tests for stale-job

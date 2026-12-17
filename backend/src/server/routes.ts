@@ -17,6 +17,7 @@ import libraryRoutes from "../routes/library";
 import playsRoutes from "../routes/plays";
 import settingsRoutes from "../routes/settings";
 import systemSettingsRoutes from "../routes/systemSettings";
+import featuresRoutes from "../routes/features";
 import listeningStateRoutes from "../routes/listeningState";
 import playbackStateRoutes from "../routes/playbackState";
 import offlineRoutes from "../routes/offline";
@@ -69,6 +70,7 @@ export function registerRoutes(app: Express): void {
     app.use("/api/plays", apiLimiter, playsRoutes);
     app.use("/api/settings", apiLimiter, settingsRoutes);
     app.use("/api/system-settings", apiLimiter, systemSettingsRoutes);
+    app.use("/api/features", apiLimiter, featuresRoutes);
     app.use("/api/listening-state", apiLimiter, listeningStateRoutes);
     // playback-state syncs frequently — no rate limit.
     app.use("/api/playback-state", playbackStateRoutes);
