@@ -113,6 +113,11 @@ cannot.
 - **CI dependency-audit gate:** PR checks now run `npm audit
   --audit-level=moderate` on both packages, so a vulnerable dependency tree
   can no longer merge silently.
+- **New advisory response (semver ReDoS):** GHSA-rfgr-cjwv-66j6 (node-semver
+  ReDoS in range parsing, affecting ≤7.8.5) surfaced via `bullmq` and frontend
+  tooling after the sweep above. Pinned `semver@^7.8.6` through npm
+  `overrides` in both packages — no direct-dependency changes; both audits
+  clean again.
 
 ### Performance
 
