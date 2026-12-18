@@ -37,6 +37,7 @@ const systemSettingsSchema = z.object({
 
     // Media Services
     audiobookshelfEnabled: z.boolean().optional(),
+    podcastsEnabled: z.boolean().optional(),
     audiobookshelfUrl: z.string().optional(),
     audiobookshelfApiKey: z.string().nullable().optional(),
 

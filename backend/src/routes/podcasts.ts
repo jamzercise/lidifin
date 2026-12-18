@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth, requireAuthOrToken } from "../middleware/auth";
+import { featureGate } from "../features/middleware";
 import { registerPodcastCoversSyncRoute } from "./podcasts/coversSync";
 import { registerPodcastLibraryAndDiscoverRoutes } from "./podcasts/libraryAndDiscover";
 import { registerPodcastCrudRoutes } from "./podcasts/crud";
@@ -13,6 +14,10 @@ import { registerPodcastRecommendationsAndCoversRoutes } from "./podcasts/recomm
  * re-exported here for any legacy imports of `@/routes/podcasts`.
  */
 const router = Router();
+
+// N1: podcasts can be disabled per-instance via PATCH /api/features; when
+// disabled, the whole surface 404s. Gate first so mount order is preserved.
+router.use(featureGate("podcasts"));
 
 registerPodcastCoversSyncRoute(router, requireAuth);
 

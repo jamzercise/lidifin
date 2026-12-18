@@ -6,6 +6,7 @@ import { prisma } from "../utils/db";
 import { requireAuthOrToken } from "../middleware/auth";
 import { imageLimiter, apiLimiter } from "../middleware/rateLimiter";
 import { headerToString } from "../utils/httpClient";
+import { isFeatureEnabled } from "../features/resolver";
 
 const router = Router();
 
@@ -21,12 +22,8 @@ router.get(
     async (req, res) => {
         try {
             // Check if Audiobookshelf is enabled
-            const { getSystemSettings } = await import(
-                "../utils/systemSettings"
-            );
-            const settings = await getSystemSettings();
 
-            if (!settings?.audiobookshelfEnabled) {
+            if (!(await isFeatureEnabled("audiobooks"))) {
                 return res.status(200).json([]);
             }
 
@@ -75,11 +72,9 @@ router.get(
  */
 router.post("/sync", requireAuthOrToken, apiLimiter, async (req, res) => {
     try {
-        const { getSystemSettings } = await import("../utils/systemSettings");
         const { notificationService } = await import("../services/notificationService");
-        const settings = await getSystemSettings();
 
-        if (!settings?.audiobookshelfEnabled) {
+        if (!(await isFeatureEnabled("audiobooks"))) {
             return res
                 .status(400)
                 .json({ error: "Audiobookshelf not enabled" });
@@ -126,10 +121,8 @@ router.post("/sync", requireAuthOrToken, apiLimiter, async (req, res) => {
 router.get("/debug-series", requireAuthOrToken, async (req, res) => {
     logger.debug("[Audiobooks] Debug series endpoint called");
     try {
-        const { getSystemSettings } = await import("../utils/systemSettings");
-        const settings = await getSystemSettings();
 
-        if (!settings?.audiobookshelfEnabled) {
+        if (!(await isFeatureEnabled("audiobooks"))) {
             return res
                 .status(400)
                 .json({ error: "Audiobookshelf not enabled" });
@@ -193,10 +186,8 @@ router.get("/debug-series", requireAuthOrToken, async (req, res) => {
 router.get("/search", requireAuthOrToken, apiLimiter, async (req, res) => {
     try {
         // Check if Audiobookshelf is enabled
-        const { getSystemSettings } = await import("../utils/systemSettings");
-        const settings = await getSystemSettings();
 
-        if (!settings?.audiobookshelfEnabled) {
+        if (!(await isFeatureEnabled("audiobooks"))) {
             return res.status(200).json([]);
         }
 
@@ -225,10 +216,8 @@ router.get("/", requireAuthOrToken, apiLimiter, async (req, res) => {
     logger.debug("[Audiobooks] GET / - fetching audiobooks list");
     try {
         // Check if Audiobookshelf is enabled first
-        const { getSystemSettings } = await import("../utils/systemSettings");
-        const settings = await getSystemSettings();
 
-        if (!settings?.audiobookshelfEnabled) {
+        if (!(await isFeatureEnabled("audiobooks"))) {
             return res.status(200).json({
                 configured: false,
                 enabled: false,
@@ -317,12 +306,8 @@ router.get(
     async (req, res) => {
         try {
             // Check if Audiobookshelf is enabled
-            const { getSystemSettings } = await import(
-                "../utils/systemSettings"
-            );
-            const settings = await getSystemSettings();
 
-            if (!settings?.audiobookshelfEnabled) {
+            if (!(await isFeatureEnabled("audiobooks"))) {
                 return res.status(200).json([]);
             }
 
@@ -520,10 +505,8 @@ router.get("/:id/cover", async (req, res) => {
 router.get("/:id", requireAuthOrToken, apiLimiter, async (req, res) => {
     try {
         // Check if Audiobookshelf is enabled
-        const { getSystemSettings } = await import("../utils/systemSettings");
-        const settings = await getSystemSettings();
 
-        if (!settings?.audiobookshelfEnabled) {
+        if (!(await isFeatureEnabled("audiobooks"))) {
             return res.status(200).json({ configured: false, enabled: false });
         }
 
@@ -622,10 +605,8 @@ router.get("/:id/stream", requireAuthOrToken, async (req, res) => {
         logger.debug(`[Audiobook Stream] User: ${req.user?.id || "unknown"}`);
 
         // Check if Audiobookshelf is enabled
-        const { getSystemSettings } = await import("../utils/systemSettings");
-        const settings = await getSystemSettings();
 
-        if (!settings?.audiobookshelfEnabled) {
+        if (!(await isFeatureEnabled("audiobooks"))) {
             logger.debug("[Audiobook Stream] Audiobookshelf not enabled");
             return res
                 .status(503)
@@ -709,12 +690,8 @@ router.post(
     async (req, res) => {
         try {
             // Check if Audiobookshelf is enabled
-            const { getSystemSettings } = await import(
-                "../utils/systemSettings"
-            );
-            const settings = await getSystemSettings();
 
-            if (!settings?.audiobookshelfEnabled) {
+            if (!(await isFeatureEnabled("audiobooks"))) {
                 return res.status(200).json({
                     success: false,
                     message: "Audiobookshelf is not configured",
@@ -884,12 +861,8 @@ router.delete(
     async (req, res) => {
         try {
             // Check if Audiobookshelf is enabled
-            const { getSystemSettings } = await import(
-                "../utils/systemSettings"
-            );
-            const settings = await getSystemSettings();
 
-            if (!settings?.audiobookshelfEnabled) {
+            if (!(await isFeatureEnabled("audiobooks"))) {
                 return res.status(200).json({
                     success: false,
                     message: "Audiobookshelf is not configured",

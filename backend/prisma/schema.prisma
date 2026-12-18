@@ -83,6 +83,7 @@ model SystemSettings {
   audiobookshelfEnabled       Boolean  @default(false)
   audiobookshelfUrl           String?  @default("http://localhost:13378")
   audiobookshelfApiKey        String?
+  podcastsEnabled             Boolean  @default(true)
   soulseekUsername            String?
   soulseekPassword            String?
   spotifyClientId             String?
