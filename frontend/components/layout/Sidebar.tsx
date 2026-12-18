@@ -11,6 +11,7 @@ import { useAudioState } from "@/lib/audio-state-context";
 import { useAudioControls } from "@/lib/audio-controls-context";
 import { useIsMobile, useIsTablet } from "@/hooks/useMediaQuery";
 import { useFeatures } from "@/lib/features-context";
+import { useFeatureAvailability } from "@/lib/feature-availability-context";
 import { useSettingsToggle } from "@/hooks/useSettingsToggle";
 import { useToast } from "@/lib/toast-context";
 import Image from "next/image";
@@ -42,8 +43,8 @@ const navSections = [
     {
         label: "Shows & Books",
         items: [
-            { name: "Audiobooks", href: "/audiobooks" },
-            { name: "Podcasts", href: "/podcasts" },
+            { name: "Audiobooks", href: "/audiobooks", feature: "audiobooks" },
+            { name: "Podcasts", href: "/podcasts", feature: "podcasts" },
         ],
     },
 ] as const;
@@ -76,13 +77,18 @@ export function Sidebar() {
     const [playlistsExpanded, setPlaylistsExpanded] = useState(true);
     const hasLoadedPlaylists = useRef(false);
     const { vibeEmbeddings } = useFeatures();
+    const { features } = useFeatureAvailability();
 
-    const visibleNavSections = navSections.map((section) => ({
-        label: section.label,
-        items: section.items.filter(
-            (item) => !("requiresVibeSearch" in item) || vibeEmbeddings
-        ),
-    }));
+    const visibleNavSections = navSections
+        .map((section) => ({
+            label: section.label,
+            items: section.items.filter((item) => {
+                if ("requiresVibeSearch" in item && !vibeEmbeddings) return false;
+                if ("feature" in item && !features[item.feature]) return false;
+                return true;
+            }),
+        }))
+        .filter((section) => section.items.length > 0);
 
     // Handle library sync - no toast, notification bar handles feedback
     const handleSync = async () => {

@@ -25,6 +25,8 @@ import { cn } from "@/utils/cn";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useFeatures } from "@/lib/features-context";
+import { useFeatureAvailability } from "@/lib/feature-availability-context";
+import type { FeatureId } from "@/lib/api/features";
 import { useToast } from "@/lib/toast-context";
 import Image from "next/image";
 
@@ -41,6 +43,7 @@ const mobileSections: Array<{
         href: string;
         icon: LucideIcon;
         requiresVibeSearch?: boolean;
+        feature?: FeatureId;
     }>;
 }> = [
     {
@@ -70,8 +73,8 @@ const mobileSections: Array<{
     {
         label: "Shows & Books",
         items: [
-            { name: "Audiobooks", href: "/audiobooks", icon: BookOpen },
-            { name: "Podcasts", href: "/podcasts", icon: Podcast },
+            { name: "Audiobooks", href: "/audiobooks", icon: BookOpen, feature: "audiobooks" },
+            { name: "Podcasts", href: "/podcasts", icon: Podcast, feature: "podcasts" },
         ],
     },
 ];
@@ -82,13 +85,18 @@ export function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
     const { toast } = useToast();
     const [isSyncing, setIsSyncing] = useState(false);
     const { vibeEmbeddings } = useFeatures();
+    const { features } = useFeatureAvailability();
 
-    const visibleSections = mobileSections.map((section) => ({
-        label: section.label,
-        items: section.items.filter(
-            (item) => !item.requiresVibeSearch || vibeEmbeddings
-        ),
-    }));
+    const visibleSections = mobileSections
+        .map((section) => ({
+            label: section.label,
+            items: section.items.filter((item) => {
+                if (item.requiresVibeSearch && !vibeEmbeddings) return false;
+                if (item.feature && !features[item.feature]) return false;
+                return true;
+            }),
+        }))
+        .filter((section) => section.items.length > 0);
 
     // Close on route change
     useEffect(() => {

@@ -19,6 +19,8 @@ import { FeaturedPlaylistsGrid } from "@/features/home/components/FeaturedPlayli
 import { LibraryRadioStations } from "@/features/home/components/LibraryRadioStations";
 import { BecauseYouListenedTo } from "@/features/home/components/BecauseYouListenedTo";
 
+import { useFeatureAvailability } from "@/lib/feature-availability-context";
+
 // Lazy load MoodMixer - only loads when user opens it
 const MoodMixer = lazy(() => import("@/components/MoodMixer").then(mod => ({ default: mod.MoodMixer })));
 
@@ -39,6 +41,7 @@ function PlaylistSkeleton() {
 
 export default function HomePage() {
     const [showMoodMixer, setShowMoodMixer] = useState(false);
+    const { features } = useFeatureAvailability();
     const {
         recentlyListened,
         recentlyAddedAlbums,
@@ -57,6 +60,13 @@ export default function HomePage() {
         handleRefreshHome,
     } = useHomeData();
 
+    // Feature gating (N1): hide Continue Listening rows for disabled features
+    const visibleContinueListening = recentlyListened.filter((item) => {
+        if (item.type === "podcast") return features.podcasts;
+        if (item.type === "audiobook") return features.audiobooks;
+        return true;
+    });
+
     if (isLoading) {
         return <LoadingScreen />;
     }
@@ -74,10 +84,10 @@ export default function HomePage() {
                     </section>
 
                     {/* Continue Listening - #1 Priority */}
-                    {recentlyListened.length > 0 && (
+                    {visibleContinueListening.length > 0 && (
                         <section>
                             <SectionHeader title="Continue Listening" showAllHref="/library?tab=artists" />
-                            <ContinueListening items={recentlyListened} />
+                            <ContinueListening items={visibleContinueListening} />
                         </section>
                     )}
 
@@ -158,7 +168,7 @@ export default function HomePage() {
                     )}
 
                     {/* New Episodes - Above Popular Podcasts */}
-                    {newEpisodes.length > 0 && (
+                    {features.podcasts && newEpisodes.length > 0 && (
                         <section>
                             <SectionHeader title="New Episodes" showAllHref="/podcasts" />
                             <NewEpisodesGrid episodes={newEpisodes} />
@@ -166,7 +176,7 @@ export default function HomePage() {
                     )}
 
                     {/* Popular Podcasts - #6 Priority */}
-                    {recentPodcasts.length > 0 && (
+                    {features.podcasts && recentPodcasts.length > 0 && (
                         <section>
                             <SectionHeader title="Popular Podcasts" showAllHref="/podcasts" />
                             <PodcastsGrid podcasts={recentPodcasts} />
@@ -174,7 +184,7 @@ export default function HomePage() {
                     )}
 
                     {/* Audiobooks - #7 Priority */}
-                    {recentAudiobooks.length > 0 && (
+                    {features.audiobooks && recentAudiobooks.length > 0 && (
                         <section>
                             <SectionHeader title="Audiobooks" showAllHref="/audiobooks" />
                             <AudiobooksGrid audiobooks={recentAudiobooks} />

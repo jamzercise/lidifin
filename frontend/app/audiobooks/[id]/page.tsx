@@ -3,6 +3,8 @@
 import { GradientSpinner } from "@/components/ui/GradientSpinner";
 import { useImageColor } from "@/hooks/useImageColor";
 import { formatTime } from "@/utils/formatTime";
+import { useFeatureAvailability } from "@/lib/feature-availability-context";
+import { FeatureDisabledState } from "@/components/ui/FeatureDisabledState";
 
 // Hooks
 import { useAudiobookData } from "@/features/audiobook/hooks/useAudiobookData";
@@ -29,6 +31,18 @@ export default function AudiobookDetailPage() {
         handleMarkAsCompleted,
         handleResetProgress,
     } = useAudiobookActions(audiobookId, audiobook, refetch);
+
+    const { features } = useFeatureAvailability();
+
+    // Feature gating (N1): audiobooks disabled on this instance
+    if (!features.audiobooks) {
+        return (
+            <FeatureDisabledState
+                featureName="Audiobooks"
+                description="Audiobooks have been disabled for this instance by an administrator."
+            />
+        );
+    }
 
     // Loading state
     if (isLoading) {
