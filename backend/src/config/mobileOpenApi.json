@@ -16222,6 +16222,133 @@
         }
       }
     },
+    "/features/integrations": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Get integration health statuses",
+        "description": "Admin-only. Cached health state per registered integration (audiobookshelf, jellyfin, lidarr, soulseek, audiomuse, spotify, lastfm). Reading also kicks off a lazy, TTL-bounded refresh of stale probes (fire-and-forget), so repeated reads converge on fresh state. Features that require an unhealthy integration become unavailable instance-wide.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "sessionAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin privileges required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/features/integrations/{id}/test": {
+      "post": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Test integration health",
+        "description": "Admin-only. Runs a health probe for one integration now and returns the fresh result. Unknown ids return 404 \u2014 the id space is the backend feature registry, not free-form.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "sessionAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Integration id: audiobookshelf, jellyfin, lidarr, soulseek, audiomuse, spotify, or lastfm."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fresh integration status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin privileges required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown integration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/system/features": {
       "get": {
         "tags": [

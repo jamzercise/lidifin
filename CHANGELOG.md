@@ -29,6 +29,17 @@ cannot.
   features per instance. Audiobookshelf route guards and the whole podcasts
   surface now resolve through the registry (podcasts get a new
   `podcastsEnabled` setting, default on; disabled podcasts routes return 404).
+- **Feature gating in the UI:** nav entries, pages, home shelves, and search
+  now gate on resolved feature availability (fail-closed), and admins get a
+  Features settings card to toggle instance features.
+- **Integration health diagnostics (N3):** backend probes validate each
+  registered integration against stored settings only (never request
+  credentials), with a TTL-bounded, per-integration-deduped status cache.
+  New admin-only `GET /api/features/integrations` and
+  `POST /api/features/integrations/:id/test` endpoints, and an admin
+  Integrations settings card showing per-integration state, last probe time,
+  and last error. Features requiring an unhealthy integration become
+  unavailable instance-wide.
 - **Acquisition pipeline characterization tests:** 26 tests locking the
   download-source routing matrix (Soulseek vs Lidarr, primary/fallback,
   P2002 race recovery, DownloadJob row creation) and 7 tests for stale-job

@@ -88,3 +88,11 @@ export function getFeatureDefinition(
 export function isRegisteredFeature(id: string): id is FeatureId {
     return featureById.has(id);
 }
+
+const integrationById = new Map<string, IntegrationDefinition>(
+    INTEGRATIONS.map((integration) => [integration.id, integration])
+);
+
+export function isRegisteredIntegration(id: string): id is IntegrationId {
+    return integrationById.has(id);
+}

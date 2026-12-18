@@ -28,6 +28,7 @@ import { StoragePathsSection } from "@/features/settings/components/sections/Sto
 import { CacheSection } from "@/features/settings/components/sections/CacheSection";
 import { UserManagementSection } from "@/features/settings/components/sections/UserManagementSection";
 import { FeaturesSection } from "@/features/settings/components/sections/FeaturesSection";
+import { IntegrationsSection } from "@/features/settings/components/sections/IntegrationsSection";
 
 // Define sidebar items
 const sidebarItems: SidebarItem[] = [
@@ -35,6 +36,7 @@ const sidebarItems: SidebarItem[] = [
     { id: "appearance", label: "Appearance" },
     { id: "playback", label: "Playback" },
     { id: "features", label: "Features", adminOnly: true },
+    { id: "integrations", label: "Integrations", adminOnly: true },
     { id: "download-preferences", label: "Download Preferences", adminOnly: true },
     { id: "lidarr", label: "Download Services", adminOnly: true },
     { id: "audiobookshelf", label: "Media Servers", adminOnly: true },
@@ -162,6 +164,9 @@ export default function SettingsPage() {
                     <>
                         {/* Feature availability (N1) */}
                         <FeaturesSection />
+
+                        {/* Integration health diagnostics (N3) */}
+                        <IntegrationsSection />
 
                         {/* Download Preferences */}
                         <DownloadPreferencesSection
