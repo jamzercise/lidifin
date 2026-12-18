@@ -6,6 +6,8 @@ import Image from "next/image";
 import { Mic2, ArrowLeft } from "lucide-react";
 import { api } from "@/lib/api";
 import { GradientSpinner } from "@/components/ui/GradientSpinner";
+import { useFeatureAvailability } from "@/lib/feature-availability-context";
+import { FeatureDisabledState } from "@/components/ui/FeatureDisabledState";
 
 interface Podcast {
     id: string;
@@ -41,6 +43,7 @@ export default function GenrePage() {
     const [offset, setOffset] = useState(0);
     const observerRef = useRef<IntersectionObserver | null>(null);
     const loadMoreRef = useRef<HTMLDivElement>(null);
+    const { features } = useFeatureAvailability();
 
     const LIMIT = 20;
 
@@ -105,6 +108,16 @@ export default function GenrePage() {
         // Navigate to podcast preview page instead of auto-subscribing
         router.push(`/podcasts/${podcast.id || podcast.itunesId}`);
     };
+
+    // Feature gating (N1): podcasts disabled on this instance
+    if (!features.podcasts) {
+        return (
+            <FeatureDisabledState
+                featureName="Podcasts"
+                description="Podcasts have been disabled for this instance by an administrator."
+            />
+        );
+    }
 
     if (!genre) {
         return (

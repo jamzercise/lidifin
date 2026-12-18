@@ -7,6 +7,7 @@ import "./releases";
 import "./audiobooks";
 import "./player";
 import "./settings";
+import "./features";
 import "./mixes";
 import "./search";
 import "./vibe";

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Image from "next/image";
 import { cn } from "@/utils/cn";
 import { useAudio } from "@/lib/audio-context";
@@ -11,13 +11,15 @@ import { DPAD_KEYS } from "@/lib/tv-utils";
 import { useTVNavigation } from "@/hooks/useTVNavigation";
 import { formatTime, clampTime, formatTimeRemaining } from "@/utils/formatTime";
 import { RefreshCw, SkipBack, SkipForward, Shuffle, Repeat } from "lucide-react";
+import { useFeatureAvailability } from "@/lib/feature-availability-context";
+import type { FeatureId } from "@/lib/api/features";
 
-const tvNavigation = [
+const tvNavigation: Array<{ name: string; href: string; feature?: FeatureId }> = [
     { name: "Home", href: "/" },
     { name: "Search", href: "/search" },
     { name: "Library", href: "/library" },
-    { name: "Audiobooks", href: "/audiobooks" },
-    { name: "Podcasts", href: "/podcasts" },
+    { name: "Audiobooks", href: "/audiobooks", feature: "audiobooks" },
+    { name: "Podcasts", href: "/podcasts", feature: "podcasts" },
     { name: "Discovery", href: "/discover" },
     { name: "Playlists", href: "/playlists" },
 ];
@@ -30,6 +32,12 @@ export function TVLayout({ children }: { children: React.ReactNode }) {
     const [isNavFocused, setIsNavFocused] = useState(true);
     const [isSyncing, setIsSyncing] = useState(false);
     const navRef = useRef<HTMLDivElement>(null);
+    const { features } = useFeatureAvailability();
+    // Feature gating (N1): drop tabs whose feature is disabled on this instance
+    const navItems = useMemo(
+        () => tvNavigation.filter((item) => !item.feature || features[item.feature]),
+        [features]
+    );
 
     // TV content navigation hook
     const {
@@ -39,7 +47,7 @@ export function TVLayout({ children }: { children: React.ReactNode }) {
     } = useTVNavigation({
         onBack: () => {
             setIsNavFocused(true);
-            const currentIndex = tvNavigation.findIndex(n => n.href === pathname);
+            const currentIndex = navItems.findIndex(n => n.href === pathname);
             setFocusedTabIndex(currentIndex >= 0 ? currentIndex : 0);
         },
     });
@@ -158,7 +166,7 @@ export function TVLayout({ children }: { children: React.ReactNode }) {
                 setFocusedTabIndex(prev => Math.max(0, prev - 1));
             } else if (e.key === DPAD_KEYS.RIGHT) {
                 e.preventDefault();
-                setFocusedTabIndex(prev => Math.min(tvNavigation.length - 1, prev + 1));
+                setFocusedTabIndex(prev => Math.min(navItems.length - 1, prev + 1));
             } else if (e.key === DPAD_KEYS.DOWN) {
                 e.preventDefault();
                 setIsNavFocused(false);
@@ -166,13 +174,15 @@ export function TVLayout({ children }: { children: React.ReactNode }) {
                 focusFirstCard();
             } else if (e.key === DPAD_KEYS.CENTER) {
                 e.preventDefault();
-                router.push(tvNavigation[focusedTabIndex].href);
+                // Clamp: feature gating can shrink navItems under a stale index
+                const safeIndex = Math.min(focusedTabIndex, Math.max(0, navItems.length - 1));
+                router.push(navItems[safeIndex].href);
             }
         } else {
             // Delegate to content navigation hook
             handleContentKeyDown(e);
         }
-    }, [isNavFocused, focusedTabIndex, router, hasMedia, isPlaying, pause, resume, next, previous, seek, currentTime, duration, focusFirstCard, handleContentKeyDown]);
+    }, [isNavFocused, focusedTabIndex, router, hasMedia, isPlaying, pause, resume, next, previous, seek, currentTime, duration, focusFirstCard, handleContentKeyDown, navItems]);
 
     useEffect(() => {
         window.addEventListener("keydown", handleKeyDown);
@@ -189,13 +199,13 @@ export function TVLayout({ children }: { children: React.ReactNode }) {
 
     // On initial mount and pathname change, set the correct focused tab
     useEffect(() => {
-        const currentIndex = tvNavigation.findIndex(n =>
+        const currentIndex = navItems.findIndex(n =>
             n.href === pathname || (n.href !== "/" && pathname.startsWith(n.href))
         );
         if (currentIndex >= 0) {
             setFocusedTabIndex(currentIndex);
         }
-    }, [pathname]);
+    }, [pathname, navItems]);
 
     return (
         <>
@@ -207,7 +217,7 @@ export function TVLayout({ children }: { children: React.ReactNode }) {
                 </Link>
 
                 <nav ref={navRef} className="tv-nav-links">
-                    {tvNavigation.map((item, index) => {
+                    {navItems.map((item, index) => {
                         const isActive = pathname === item.href || 
                             (item.href !== "/" && pathname.startsWith(item.href));
                         const isFocused = isNavFocused && focusedTabIndex === index;

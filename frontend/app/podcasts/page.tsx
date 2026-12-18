@@ -21,6 +21,8 @@ import { SectionHeader } from "@/features/home/components/SectionHeader";
 import { NewEpisodesGrid } from "@/features/home/components/NewEpisodesGrid";
 import { PodcastContinueListeningGrid } from "@/features/home/components/PodcastContinueListeningGrid";
 import Image from "next/image";
+import { useFeatureAvailability } from "@/lib/feature-availability-context";
+import { FeatureDisabledState } from "@/components/ui/FeatureDisabledState";
 
 // Always proxy images through the backend for caching and mobile compatibility
 const getProxiedImageUrl = (imageUrl: string | undefined): string | null => {
@@ -42,6 +44,7 @@ interface SearchResult {
 }
 
 export default function PodcastsPage() {
+    const { features } = useFeatureAvailability();
     const queryClient = useQueryClient();
     const [searchQuery, setSearchQuery] = useState("");
     const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
@@ -181,6 +184,16 @@ export default function PodcastsPage() {
             }
         };
     }, [searchQuery]);
+
+    // Feature gating (N1): podcasts disabled on this instance
+    if (!features.podcasts) {
+        return (
+            <FeatureDisabledState
+                featureName="Podcasts"
+                description="Podcasts have been disabled for this instance by an administrator."
+            />
+        );
+    }
 
     if (isLoading) {
         return (

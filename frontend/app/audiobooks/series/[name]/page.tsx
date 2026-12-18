@@ -12,6 +12,8 @@ import { formatDuration } from "@/utils/formatTime";
 import { useAuth } from "@/lib/auth-context";
 import { useAudioState, useAudioPlayback, useAudioControls } from "@/lib/audio-context";
 import { useToast } from "@/lib/toast-context";
+import { useFeatureAvailability } from "@/lib/feature-availability-context";
+import { FeatureDisabledState } from "@/components/ui/FeatureDisabledState";
 import {
     ArrowLeft,
     Book,
@@ -51,6 +53,7 @@ export default function SeriesDetailPage() {
     const { currentAudiobook, playbackType } = useAudioState();
     const { isPlaying } = useAudioPlayback();
     const { playAudiobook, pause, resume } = useAudioControls();
+    const { features } = useFeatureAvailability();
 
     const seriesName = decodeURIComponent(params.name as string);
     const [books, setBooks] = useState<Audiobook[]>([]);
@@ -80,6 +83,16 @@ export default function SeriesDetailPage() {
         if (!coverUrl) return null;
         return api.getCoverArtUrl(coverUrl, size);
     };
+
+    // Feature gating (N1): audiobooks disabled on this instance
+    if (!features.audiobooks) {
+        return (
+            <FeatureDisabledState
+                featureName="Audiobooks"
+                description="Audiobooks have been disabled for this instance by an administrator."
+            />
+        );
+    }
 
     if (isLoading) {
         return (

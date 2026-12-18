@@ -2,11 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Library, BookOpen, Mic, ListMusic, Radio } from "lucide-react";
+import { Library, BookOpen, Mic, ListMusic, Radio, type LucideIcon } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { useIsMobile, useIsTablet } from "@/hooks/useMediaQuery";
+import { useFeatureAvailability } from "@/lib/feature-availability-context";
+import type { FeatureId } from "@/lib/api/features";
 
-const navigationItems = [
+const navigationItems: Array<{
+    name: string;
+    href: string;
+    icon: LucideIcon;
+    matchPattern: string;
+    feature?: FeatureId;
+}> = [
     { 
         name: "Library", 
         href: "/library", 
@@ -23,13 +31,15 @@ const navigationItems = [
         name: "Audiobooks", 
         href: "/audiobooks", 
         icon: BookOpen,
-        matchPattern: "/audiobooks"
+        matchPattern: "/audiobooks",
+        feature: "audiobooks"
     },
     { 
         name: "Podcasts", 
         href: "/podcasts", 
         icon: Mic,
-        matchPattern: "/podcasts"
+        matchPattern: "/podcasts",
+        feature: "podcasts"
     },
     { 
         name: "Playlists", 
@@ -44,6 +54,11 @@ export function BottomNavigation() {
     const isMobile = useIsMobile();
     const isTablet = useIsTablet();
     const isMobileOrTablet = isMobile || isTablet;
+    const { features } = useFeatureAvailability();
+
+    const visibleItems = navigationItems.filter(
+        (item) => !item.feature || features[item.feature]
+    );
 
     // Only render on mobile/tablet
     if (!isMobileOrTablet) return null;
@@ -58,7 +73,7 @@ export function BottomNavigation() {
             }}
         >
             <div className="flex items-center justify-around h-14">
-                {navigationItems.map((item) => {
+                {visibleItems.map((item) => {
                     const isActive = pathname.startsWith(item.matchPattern);
                     const Icon = item.icon;
 

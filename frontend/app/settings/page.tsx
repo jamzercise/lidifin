@@ -27,12 +27,14 @@ import { AIServicesSection } from "@/features/settings/components/sections/AISer
 import { StoragePathsSection } from "@/features/settings/components/sections/StoragePathsSection";
 import { CacheSection } from "@/features/settings/components/sections/CacheSection";
 import { UserManagementSection } from "@/features/settings/components/sections/UserManagementSection";
+import { FeaturesSection } from "@/features/settings/components/sections/FeaturesSection";
 
 // Define sidebar items
 const sidebarItems: SidebarItem[] = [
     { id: "account", label: "Account" },
     { id: "appearance", label: "Appearance" },
     { id: "playback", label: "Playback" },
+    { id: "features", label: "Features", adminOnly: true },
     { id: "download-preferences", label: "Download Preferences", adminOnly: true },
     { id: "lidarr", label: "Download Services", adminOnly: true },
     { id: "audiobookshelf", label: "Media Servers", adminOnly: true },
@@ -158,6 +160,9 @@ export default function SettingsPage() {
                 {/* Admin-only sections */}
                 {isAdmin && (
                     <>
+                        {/* Feature availability (N1) */}
+                        <FeaturesSection />
+
                         {/* Download Preferences */}
                         <DownloadPreferencesSection
                             settings={systemSettings}

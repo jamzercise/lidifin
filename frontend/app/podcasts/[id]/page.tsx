@@ -2,6 +2,8 @@
 
 import { GradientSpinner } from "@/components/ui/GradientSpinner";
 import { useImageColor } from "@/hooks/useImageColor";
+import { useFeatureAvailability } from "@/lib/feature-availability-context";
+import { FeatureDisabledState } from "@/components/ui/FeatureDisabledState";
 
 // Hooks
 import { usePodcastData } from "@/features/podcast/hooks/usePodcastData";
@@ -48,6 +50,18 @@ export default function PodcastDetailPage() {
         isEpisodePlaying,
         isPlaying,
     } = usePodcastActions(podcastId, sortedEpisodes);
+
+    const { features } = useFeatureAvailability();
+
+    // Feature gating (N1): podcasts disabled on this instance
+    if (!features.podcasts) {
+        return (
+            <FeatureDisabledState
+                featureName="Podcasts"
+                description="Podcasts have been disabled for this instance by an administrator."
+            />
+        );
+    }
 
     // Loading state
     if (isLoading) {

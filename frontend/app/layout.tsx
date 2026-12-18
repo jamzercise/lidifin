@@ -4,6 +4,7 @@ import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 import { ThemeProvider } from "@/lib/theme-context";
 import { FeaturesProvider } from "@/lib/features-context";
+import { FeatureAvailabilityProvider } from "@/lib/feature-availability-context";
 import { ToastProvider } from "@/lib/toast-context";
 import { DownloadProvider } from "@/lib/download-context";
 import { ConditionalAudioProvider } from "@/components/providers/ConditionalAudioProvider";
@@ -77,7 +78,8 @@ export default function RootLayout({
                     <ThemeProvider>
                     <AuthProvider>
                         <FeaturesProvider>
-                            <QueryProvider>
+                            <FeatureAvailabilityProvider>
+                                <QueryProvider>
                                 <DownloadProvider>
                                     <ConditionalAudioProvider>
                                         <ToastProvider>
@@ -87,7 +89,8 @@ export default function RootLayout({
                                         </ToastProvider>
                                     </ConditionalAudioProvider>
                                 </DownloadProvider>
-                            </QueryProvider>
+                                </QueryProvider>
+                            </FeatureAvailabilityProvider>
                         </FeaturesProvider>
                     </AuthProvider>
                     </ThemeProvider>

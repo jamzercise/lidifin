@@ -21,8 +21,10 @@ import { SoulseekSongsList } from "@/features/search/components/SoulseekSongsLis
 import { TVSearchInput } from "@/features/search/components/TVSearchInput";
 import { ResultCategoryTabs } from "@/features/search/components/ResultCategoryTabs";
 import type { FilterTab, ResultCategory } from "@/features/search/types";
+import { useFeatureAvailability } from "@/lib/feature-availability-context";
 
 export default function SearchPage() {
+    const { features } = useFeatureAvailability();
     const searchParams = useSearchParams();
     const router = useRouter();
     const [filterTab, setFilterTab] = useState<FilterTab>("all");
@@ -291,7 +293,7 @@ export default function SearchPage() {
                     )}
 
                 {/* Podcasts (only in "all" category) */}
-                {hasSearched && showLibrary && resultCategory === "all" &&
+                {features.podcasts && hasSearched && showLibrary && resultCategory === "all" &&
                     (libraryResults?.podcasts?.length ?? 0) > 0 && (
                         <section>
                             <h2 className="text-2xl font-bold text-white mb-6">Podcasts</h2>
@@ -300,7 +302,7 @@ export default function SearchPage() {
                     )}
 
                 {/* Audiobooks (only in "all" category) */}
-                {hasSearched && showLibrary && resultCategory === "all" &&
+                {features.audiobooks && hasSearched && showLibrary && resultCategory === "all" &&
                     libraryResults?.audiobooks &&
                     libraryResults.audiobooks.length > 0 && (
                         <section>
@@ -310,7 +312,7 @@ export default function SearchPage() {
                     )}
 
                 {/* Podcast Episodes (only in "all" category) */}
-                {hasSearched && showLibrary && resultCategory === "all" &&
+                {features.podcasts && hasSearched && showLibrary && resultCategory === "all" &&
                     libraryResults?.episodes &&
                     libraryResults.episodes.length > 0 && (
                         <section>

@@ -21,6 +21,8 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/useQueries";
 import { shuffleArray } from "@/utils/shuffle";
+import { useFeatureAvailability } from "@/lib/feature-availability-context";
+import { FeatureDisabledState } from "@/components/ui/FeatureDisabledState";
 
 interface Audiobook {
     id: string;
@@ -53,6 +55,7 @@ export default function AudiobooksPage() {
     const { toast } = useToast();
     const { currentAudiobook } = useAudioState();
     const { pause } = useAudioControls();
+    const { features } = useFeatureAvailability();
 
     const queryClient = useQueryClient();
     // Use React Query hook for audiobooks
@@ -282,6 +285,16 @@ export default function AudiobooksPage() {
             router.push(`/audiobooks/${shuffled[0].id}`);
         }
     };
+
+    // Feature gating (N1): audiobooks disabled on this instance
+    if (!features.audiobooks) {
+        return (
+            <FeatureDisabledState
+                featureName="Audiobooks"
+                description="Audiobooks have been disabled for this instance by an administrator."
+            />
+        );
+    }
 
     if (isLoading) {
         return (
