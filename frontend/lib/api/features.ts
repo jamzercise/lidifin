@@ -12,12 +12,41 @@ export type FeatureId = "audiobooks" | "podcasts";
 
 export type FeatureAvailability = Record<FeatureId, boolean>;
 
+export type IntegrationId =
+    | "audiobookshelf"
+    | "jellyfin"
+    | "lidarr"
+    | "soulseek"
+    | "audiomuse"
+    | "spotify"
+    | "lastfm";
+
+export type IntegrationState =
+    | "unknown"
+    | "healthy"
+    | "unhealthy"
+    | "unconfigured";
+
+export interface IntegrationStatus {
+    id: IntegrationId;
+    label: string;
+    state: IntegrationState;
+    /** Epoch ms of the last completed probe; null when never probed. */
+    checkedAtMs: number | null;
+    /** Error text from the last failed probe; null otherwise. */
+    lastError: string | null;
+}
+
 declare module "./client" {
     interface ApiClient {
         /** Resolved availability of every registered feature (N1). */
         getFeatureAvailability(): Promise<FeatureAvailability>;
         /** Admin-only: enable/disable registered features (N1 settings surface). */
         updateFeatureToggles(toggles: Partial<FeatureAvailability>): Promise<FeatureAvailability>;
+        /** Admin-only: cached health state per registered integration (N3). */
+        getIntegrationStatuses(): Promise<IntegrationStatus[]>;
+        /** Admin-only: run a health probe for one integration now (N3). */
+        testIntegration(id: IntegrationId): Promise<IntegrationStatus>;
     }
 }
 
@@ -37,4 +66,24 @@ ApiClient.prototype.updateFeatureToggles = async function (
         body: JSON.stringify(toggles),
     });
     return res.features;
+};
+
+ApiClient.prototype.getIntegrationStatuses = async function (
+    this: ApiClient
+): Promise<IntegrationStatus[]> {
+    const res = await this.request<{ integrations: IntegrationStatus[] }>(
+        "/features/integrations"
+    );
+    return res.integrations;
+};
+
+ApiClient.prototype.testIntegration = async function (
+    this: ApiClient,
+    id: IntegrationId
+): Promise<IntegrationStatus> {
+    const res = await this.request<{ integration: IntegrationStatus }>(
+        `/features/integrations/${id}/test`,
+        { method: "POST" }
+    );
+    return res.integration;
 };

@@ -5,9 +5,11 @@
  *   available(feature) = adminEnabled(feature)
  *                       AND every required integration is healthy
  *
- * Slice 1: integration health probes don't exist yet, so every integration
- * reports healthy and availability equals the admin toggle. When N3 lands,
- * only `integrationHealthy()` changes — consumers are unaffected.
+ * Slice 3 (N3): integration health is live — features/resolver.ts asks
+ * features/integrationHealth.ts, which probes each integration against stored
+ * settings (lazily, TTL-cached) and reports unhealthy only after a failed
+ * probe. unknown/unconfigured fail open, so availability never regresses
+ * below the admin toggle until a probe proves otherwise.
  *
  * Consumers must use this module (or the /api/features surface) instead of
  * reading raw SystemSettings columns; see docs/roadmap-brainstorm.md.
@@ -24,17 +26,9 @@ import {
     FEATURES,
     FeatureDefinition,
     FeatureId,
-    IntegrationId,
     getFeatureDefinition,
 } from "./registry";
-
-/**
- * Health of an external integration. Slice 1 stub: no probing yet (N3 /
- * Slice 3). Kept as a named function so the swap is a one-line change.
- */
-function integrationHealthy(_integration: IntegrationId): boolean {
-    return true;
-}
+import { integrationHealthy } from "./integrationHealth";
 
 type SettingsShape = Record<string, unknown> | null;
 
