@@ -22,6 +22,13 @@ cannot.
 
 ### Added
 
+- **Cross-session listening position persistence (N2):** a
+  `PositionController` owned by the player now persists listening positions
+  for music, podcasts, and audiobooks — throttled server writes, immediate
+  flush on pause/end/track-switch/tab-hide, server-authoritative resume on
+  load, and a localStorage mirror for crash resilience. Music position is
+  persisted for the first time (ListeningState), and podcast episodes gain a
+  `GET /api/podcasts/:podcastId/episodes/:episodeId/progress` resume lookup.
 - **Feature registry (backend foundation for disabling features):** a typed
   registry of user-facing features and their external integrations, with a
   resolver as the single availability chokepoint. New `GET /api/features`
@@ -86,6 +93,12 @@ cannot.
 
 ### Fixed
 
+- **Listening position now survives between sessions.** Previously only
+  audiobooks and podcasts persisted progress, and music never did — the
+  client-side `trackPlayback` helper posted to an endpoint that never existed
+  (removed as dead code). Positions were lost on reload, tab close, or
+  navigation; the controller's flush-on-hide/pagehide and resume-on-load close
+  that gap for all content kinds.
 - **Import matching against a Jellyfin library:** tracks were compared against
   database tables that stay empty in Jellyfin mode, so nothing was ever found
   in the library. Matching now runs through a Jellyfin index and additionally
@@ -128,6 +141,12 @@ cannot.
   ReDoS in range parsing, affecting ≤7.8.5) surfaced via `bullmq` and frontend
   tooling after the sweep above. Pinned `semver@^7.8.6` through npm
   `overrides` in both packages — no direct-dependency changes; both audits
+  clean again.
+- **Frontend test toolchain advisories:** adding vitest surfaced advisories in
+  its transitive tree (`@vitest/mocker` path traversal GHSA-82fw-gwwq-j7x9,
+  `tinypool` prototype-pollution-to-RCE GHSA-5gmw-xhrv-c9v3 /
+  GHSA-85c8-ppgw-ccpr). Upgraded the frontend devDep to vitest 4.1.12
+  (Node 20-compatible, matching the Docker builder); frontend `npm audit` is
   clean again.
 
 ### Performance
