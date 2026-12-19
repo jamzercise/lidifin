@@ -17,6 +17,8 @@
     "start": "next start -H 0.0.0.0 -p 3030",
     "lint": "eslint",
     "test:e2e": "playwright test",
+    "test:unit": "vitest run",
+    "test:unit:watch": "vitest",
     "test:predeploy": "playwright test tests/e2e/predeploy --reporter=list",
     "test:predeploy:ui": "playwright test tests/e2e/predeploy --ui",
     "test:predeploy:headed": "playwright test tests/e2e/predeploy --headed",
@@ -54,7 +56,8 @@
     "eslint-config-next": "16.0.1",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.12"
   },
   "overrides": {
     "semver": "^7.8.6"

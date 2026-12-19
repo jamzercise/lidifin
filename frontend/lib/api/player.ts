@@ -2,7 +2,6 @@ import { ApiClient, ApiData } from "./client";
 
 declare module "./client" {
     interface ApiClient {
-        trackPlayback(trackId: string, progress?: number): Promise<void>;
         logPlay(trackId: string): Promise<ApiData>;
         getRecentPlays(limit?: number): Promise<ApiData[]>;
         getPlaybackState(): Promise<ApiData>;
@@ -18,13 +17,6 @@ declare module "./client" {
         clearPlaybackState(): Promise<void>;
     }
 }
-
-ApiClient.prototype.trackPlayback = async function (this: ApiClient, trackId: string, progress?: number) {
-    return this.request("/playback/track", {
-        method: "POST",
-        body: JSON.stringify({ trackId, progress }),
-    });
-};
 
 ApiClient.prototype.logPlay = async function (this: ApiClient, trackId: string) {
     return this.request("/plays", {
