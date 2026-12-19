@@ -8,6 +8,8 @@ import { api } from "@/lib/api";
 import { howlerEngine } from "@/lib/howler-engine";
 import { audioSeekEmitter } from "@/lib/audio-seek-emitter";
 import { dispatchQueryEvent } from "@/lib/query-events";
+import { getPositionController } from "@/lib/playback/controllerSingleton";
+import type { ContentKind } from "@/lib/playback/positionController";
 import {
     playbackStateMachine,
     HeartbeatMonitor,
@@ -271,6 +273,26 @@ export const HowlerAudioElement = memo(function HowlerAudioElement() {
         }
     }, [isPlaying, isBuffering]);
 
+    // N2: flush listening position when the tab is hidden or unloaded, so
+    // positions survive browser/session teardown between sessions.
+    useEffect(() => {
+        const flushIfHidden = () => {
+            if (
+                typeof document === "undefined" ||
+                document.visibilityState === "hidden"
+            ) {
+                getPositionController().flush();
+            }
+        };
+        const flushOnPageHide = () => getPositionController().flush();
+        document.addEventListener("visibilitychange", flushIfHidden);
+        window.addEventListener("pagehide", flushOnPageHide);
+        return () => {
+            document.removeEventListener("visibilitychange", flushIfHidden);
+            window.removeEventListener("pagehide", flushOnPageHide);
+        };
+    }, []);
+
     // Initialize Howler engine from saved preferences on mount
     useEffect(() => {
         howlerEngine.initializeFromStorage();
@@ -283,7 +305,85 @@ export const HowlerAudioElement = memo(function HowlerAudioElement() {
         }
     }, [currentTrack, currentAudiobook, currentPodcast, setDuration]);
 
+    // ── N2 position persistence ─────────────────────────────────────────────
+    // The PositionController is the single writer of listening positions for
+    // all content kinds. tick() throttles server writes during playback;
+    // flush() persists immediately on lifecycle events (pause, end, tab
+    // hide, unload, track switch).
+
+    /** Derive the current record's kind/entityId and feed the controller. */
+    const tickPosition = useCallback(
+        (timeSec: number, finished: boolean) => {
+            let kind: ContentKind | null = null;
+            let entityId: string | undefined;
+            if (playbackType === "track" && currentTrack) {
+                kind = "music";
+                entityId = currentTrack.id;
+            } else if (playbackType === "podcast" && currentPodcast) {
+                kind = "podcast";
+                entityId = currentPodcast.id;
+            } else if (playbackType === "audiobook" && currentAudiobook) {
+                kind = "audiobook";
+                entityId = currentAudiobook.id;
+            }
+            if (!kind || !entityId) return;
+
+            const durationSec = howlerEngine.getDuration();
+            getPositionController().tick({
+                kind,
+                entityId,
+                positionMs: Math.max(0, Math.round(timeSec * 1000)),
+                durationMs: Math.round((durationSec || 0) * 1000),
+                finished,
+            });
+        },
+        [playbackType, currentTrack, currentAudiobook, currentPodcast]
+    );
+
+    /**
+     * Server-authoritative resume (N2): fetch the saved position and seek
+     * there when playback is still near the start. Never clobbers a user
+     * seek; aborts on stale loads.
+     */
+    const resumeFromServer = useCallback(
+        (loadId: number) => {
+            void (async () => {
+                try {
+                    let kind: ContentKind | null = null;
+                    let entityId: string | undefined;
+                    if (playbackType === "track" && currentTrack) {
+                        kind = "music";
+                        entityId = currentTrack.id;
+                    } else if (playbackType === "podcast" && currentPodcast) {
+                        kind = "podcast";
+                        entityId = currentPodcast.id;
+                    } else if (playbackType === "audiobook" && currentAudiobook) {
+                        kind = "audiobook";
+                        entityId = currentAudiobook.id;
+                    }
+                    if (!kind || !entityId) return;
+
+                    const posMs = await getPositionController().resume(kind, entityId);
+                    if (loadIdRef.current !== loadId) return; // stale load
+                    // Only resume-seek while playback sits at the start —
+                    // a user seek in the meantime wins.
+                    if (posMs > 2000 && howlerEngine.getCurrentTime() < 1.5) {
+                        howlerEngine.seek(posMs / 1000);
+                    }
+                } catch (err) {
+                    console.warn(
+                        "[HowlerAudioElement] Resume lookup failed:",
+                        err
+                    );
+                }
+            })();
+        },
+        [playbackType, currentTrack, currentAudiobook, currentPodcast]
+    );
+
     // Save audiobook progress
+    // NOTE (N2): server persistence is owned by the PositionController
+    // (tick/flush); this function keeps its UI-side effects only.
     const saveAudiobookProgress = useCallback(
         async (isFinished: boolean = false) => {
             if (!currentAudiobook) return;
@@ -296,41 +396,33 @@ export const HowlerAudioElement = memo(function HowlerAudioElement() {
                 return;
             lastProgressSaveRef.current = currentTime;
 
-            try {
-                await api.updateAudiobookProgress(
-                    currentAudiobook.id,
-                    isFinished ? duration : currentTime,
-                    duration,
-                    isFinished
-                );
+            // Persist through the controller (single writer path).
+            tickPosition(isFinished ? duration : currentTime, isFinished);
+            getPositionController().flush();
 
-                setCurrentAudiobook({
-                    ...currentAudiobook,
-                    progress: {
-                        currentTime: isFinished ? duration : currentTime,
-                        progress:
-                            duration > 0
-                                ? ((isFinished ? duration : currentTime) /
-                                      duration) *
-                                  100
-                                : 0,
-                        isFinished,
-                        lastPlayedAt: new Date(),
-                    },
-                });
+            setCurrentAudiobook({
+                ...currentAudiobook,
+                progress: {
+                    currentTime: isFinished ? duration : currentTime,
+                    progress:
+                        duration > 0
+                            ? ((isFinished ? duration : currentTime) /
+                                  duration) *
+                              100
+                            : 0,
+                    isFinished,
+                    lastPlayedAt: new Date(),
+                },
+            });
 
-                dispatchQueryEvent("audiobook-progress-updated");
-            } catch (err) {
-                console.error(
-                    "[HowlerAudioElement] Failed to save audiobook progress:",
-                    err
-                );
-            }
+            dispatchQueryEvent("audiobook-progress-updated");
         },
-        [currentAudiobook, setCurrentAudiobook]
+        [currentAudiobook, setCurrentAudiobook, tickPosition]
     );
 
     // Save podcast progress
+    // NOTE (N2): server persistence is owned by the PositionController
+    // (tick/flush); this function keeps its UI-side effects only.
     const savePodcastProgress = useCallback(
         async (isFinished: boolean = false) => {
             if (!currentPodcast) return;
@@ -343,25 +435,13 @@ export const HowlerAudioElement = memo(function HowlerAudioElement() {
 
             if (currentTime <= 0 && !isFinished) return;
 
-            try {
-                const [podcastId, episodeId] = currentPodcast.id.split(":");
-                await api.updatePodcastProgress(
-                    podcastId,
-                    episodeId,
-                    isFinished ? duration : currentTime,
-                    duration,
-                    isFinished
-                );
+            // Persist through the controller (single writer path).
+            tickPosition(isFinished ? duration : currentTime, isFinished);
+            getPositionController().flush();
 
-                dispatchQueryEvent("podcast-progress-updated");
-            } catch (err) {
-                console.error(
-                    "[HowlerAudioElement] Failed to save podcast progress:",
-                    err
-                );
-            }
+            dispatchQueryEvent("podcast-progress-updated");
         },
-        [currentPodcast, isBuffering]
+        [currentPodcast, isBuffering, tickPosition]
     );
 
     // Subscribe to Howler events
@@ -370,6 +450,9 @@ export const HowlerAudioElement = memo(function HowlerAudioElement() {
             // Use setCurrentTimeFromEngine to respect seek lock
             // This prevents stale timeupdate events from overwriting optimistic seek updates
             setCurrentTimeFromEngine(data.time);
+
+            // N2: feed the position controller (throttled server writes)
+            tickPosition(data.time, false);
 
             // Notify heartbeat of progress to detect stalls
             heartbeatRef.current?.notifyProgress(data.time);
@@ -395,6 +478,10 @@ export const HowlerAudioElement = memo(function HowlerAudioElement() {
                 saveAudiobookProgress(true);
             } else if (playbackType === "podcast" && currentPodcast) {
                 savePodcastProgress(true);
+            } else if (playbackType === "track" && currentTrack) {
+                // N2: finished tracks reset to the beginning (position 0 saved)
+                tickPosition(howlerEngine.getCurrentTime(), true);
+                getPositionController().flush();
             }
 
             // Handle track advancement based on playback type
@@ -455,6 +542,9 @@ export const HowlerAudioElement = memo(function HowlerAudioElement() {
         };
 
         const handlePause = () => {
+            // N2: persist position immediately on pause (all content kinds)
+            getPositionController().flush();
+
             if (isLoadingRef.current) return;
             if (seekReloadInProgressRef.current) return;
 
@@ -481,10 +571,15 @@ export const HowlerAudioElement = memo(function HowlerAudioElement() {
             howlerEngine.off("play", handlePlay);
             howlerEngine.off("pause", handlePause);
         };
-    }, [playbackType, currentTrack, currentAudiobook, currentPodcast, repeatMode, next, nextPodcastEpisode, pause, setCurrentTimeFromEngine, setDuration, queue, setCurrentTrack, setCurrentAudiobook, setCurrentPodcast, setPlaybackType, saveAudiobookProgress, savePodcastProgress]);
+    }, [playbackType, currentTrack, currentAudiobook, currentPodcast, repeatMode, next, nextPodcastEpisode, pause, setCurrentTimeFromEngine, setDuration, queue, setCurrentTrack, setCurrentAudiobook, setCurrentPodcast, setPlaybackType, saveAudiobookProgress, savePodcastProgress, tickPosition, resumeFromServer]);
 
     // Load and play audio when track changes
     useEffect(() => {
+        // N2: persist the outgoing item's position before switching or
+        // clearing — the controller's `latest` slot still holds the
+        // previous record's most recent tick.
+        getPositionController().flush();
+
         const currentMediaId =
             currentTrack?.id ||
             currentAudiobook?.id ||
@@ -604,6 +699,12 @@ export const HowlerAudioElement = memo(function HowlerAudioElement() {
                 if (startTime > 0) {
                     howlerEngine.seek(startTime);
                 }
+
+                // N2: server-authoritative resume — covers fresh sessions
+                // where the in-memory progress hint is missing. Aborts on
+                // stale loads and never clobbers a user seek.
+                resumeFromServer(thisLoadId);
+
                 if (playbackType === "podcast" || playbackType === "audiobook") {
                     howlerEngine.setRate(playbackRate);
                 }

@@ -518,6 +518,43 @@ export function registerPodcastEpisodeRoutes(router: Router): void {
     );
 
     /**
+     * GET /podcasts/:podcastId/episodes/:episodeId/progress
+     * Server-authoritative resume lookup for the PositionController (N2).
+     * 404 when no progress record exists (never played).
+     */
+    router.get(
+        "/:podcastId/episodes/:episodeId/progress",
+        async (req, res) => {
+            try {
+                const { episodeId } = req.params;
+                const progress = await prisma.podcastProgress.findUnique({
+                    where: {
+                        userId_episodeId: {
+                            userId: req.user!.id,
+                            episodeId,
+                        },
+                    },
+                });
+                if (!progress) {
+                    res.status(404).json({ error: "No progress record" });
+                    return;
+                }
+                res.json({
+                    currentTime: progress.currentTime,
+                    duration: progress.duration,
+                    isFinished: progress.isFinished,
+                });
+            } catch (error: any) {
+                logger.error("Error getting progress:", error);
+                res.status(500).json({
+                    error: "Failed to get progress",
+                    message: error.message,
+                });
+            }
+        },
+    );
+
+    /**
      * DELETE /podcasts/:podcastId/episodes/:episodeId/progress
      * Remove/reset progress for a podcast episode
      */
