@@ -23,6 +23,7 @@ import { enrichmentFailureService } from "../services/enrichmentFailureService";
 import { audioAnalysisCleanupService } from "../services/audioAnalysisCleanup";
 import { rateLimiter } from "../services/rateLimiter";
 import { getSystemSettings } from "../utils/systemSettings";
+import { podcastNeedsRefresh } from "../services/podcastRefreshPolicy";
 import pLimit from "p-limit";
 
 // Configuration
@@ -1049,15 +1050,25 @@ async function executePodcastRefreshPhase(): Promise<number> {
     const podcastCount = await prisma.podcast.count();
     if (podcastCount === 0) return 0;
 
-    // Only refresh once per hour (check oldest lastRefreshed)
-    const ONE_HOUR = 60 * 60 * 1000;
-    const staleThreshold = new Date(Date.now() - ONE_HOUR);
-    const stalePodcasts = await prisma.podcast.findMany({
-        where: {
-            lastRefreshed: { lt: staleThreshold },
+    // G2: per-feed refresh policy — respect each podcast's own `autoRefresh`
+    // and `refreshInterval` (seconds) instead of a single hardcoded 1-hour
+    // threshold for every feed. Ordered oldest-first so the stalest feeds get
+    // refreshed if the phase is interrupted (pause/stop) mid-cycle.
+    const candidates = await prisma.podcast.findMany({
+        where: { autoRefresh: true },
+        orderBy: { lastRefreshed: "asc" },
+        select: {
+            id: true,
+            title: true,
+            lastRefreshed: true,
+            refreshInterval: true,
+            autoRefresh: true,
         },
-        select: { id: true, title: true },
     });
+    const nowMs = Date.now();
+    const stalePodcasts = candidates.filter((podcast) =>
+        podcastNeedsRefresh(podcast, nowMs),
+    );
 
     if (stalePodcasts.length === 0) return 0;
 

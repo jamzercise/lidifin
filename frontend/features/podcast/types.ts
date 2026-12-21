@@ -10,6 +10,10 @@ export interface Podcast {
     autoDownloadEpisodes: boolean;
     genres?: string[];
     feedUrl?: string;
+    /** G2: feed freshness fields (additive on GET /podcasts* responses). */
+    lastRefreshed?: string | null;
+    autoRefresh?: boolean;
+    refreshInterval?: number | null;
     episodes: Episode[];
 }
 

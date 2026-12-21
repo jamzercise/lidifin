@@ -16,6 +16,7 @@ import { ContinueListening } from "@/features/podcast/components/ContinueListeni
 import { EpisodeList } from "@/features/podcast/components/EpisodeList";
 import { PreviewEpisodes } from "@/features/podcast/components/PreviewEpisodes";
 import { SimilarPodcasts } from "@/features/podcast/components/SimilarPodcasts";
+import { formatSyncedAgo, isFeedStale } from "@/lib/podcastFreshness";
 
 export default function PodcastDetailPage() {
     // Data hook
@@ -40,6 +41,8 @@ export default function PodcastDetailPage() {
     // Action hooks - pass sortedEpisodes for queue building
     const {
         isSubscribing,
+        isRefreshingFeed,
+        handleRefreshFeed,
         showDeleteConfirm,
         setShowDeleteConfirm,
         handleSubscribe,
@@ -94,6 +97,18 @@ export default function PodcastDetailPage() {
         ? podcast.episodes.length
         : previewData?.episodeCount || 0;
 
+    // G2: feed freshness label + stale indicator for the hero meta row
+    const syncedLabel = podcast?.lastRefreshed
+        ? `Feed synced ${formatSyncedAgo(podcast.lastRefreshed)}`
+        : undefined;
+    const staleFeed = podcast
+        ? isFeedStale({
+              lastRefreshed: podcast.lastRefreshed ?? null,
+              refreshInterval: podcast.refreshInterval ?? null,
+              autoRefresh: podcast.autoRefresh !== false,
+          })
+        : false;
+
     return (
         <div className="min-h-screen flex flex-col">
             <PodcastHero
@@ -105,16 +120,20 @@ export default function PodcastDetailPage() {
                 colors={colors}
                 episodeCount={episodeCount}
                 inProgressCount={inProgressEpisodes.length}
+                syncedLabel={syncedLabel}
+                staleFeed={staleFeed}
             >
                 <PodcastActionBar
                     isSubscribed={isSubscribed}
                     feedUrl={podcast?.feedUrl || previewData?.feedUrl}
                     colors={colors}
                     isSubscribing={isSubscribing}
+                    isRefreshingFeed={isRefreshingFeed}
                     showDeleteConfirm={showDeleteConfirm}
                     onSubscribe={() => handleSubscribe(previewData)}
                     onRemove={handleRemovePodcast}
                     onShowDeleteConfirm={setShowDeleteConfirm}
+                    onRefreshFeed={isSubscribed ? handleRefreshFeed : undefined}
                 />
             </PodcastHero>
 

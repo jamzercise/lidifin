@@ -36,6 +36,15 @@ cannot.
   unit-tested `seekPolicy` module; and the in-memory resume hint that could
   outrank a fresher stored position was removed — the `PositionController`
   is now the only code path that decides where playback resumes.
+- **Podcast feed freshness (G2):** the per-podcast refresh settings that
+  already existed in the schema (`autoRefresh`, `refreshInterval`,
+  `lastRefreshed`) are no longer dead columns — the background refresh
+  worker now honours each podcast's own flag and interval (seconds) instead
+  of a single hardcoded one-hour threshold for every feed.
+  `GET /api/podcasts` and `GET /api/podcasts/:id` expose the freshness
+  fields, podcast pages show a "Feed synced …" label (amber once a feed is
+  past its own interval), and a manual Refresh button on the podcast page
+  toasts the count of newly found episodes.
 - **Feature registry (backend foundation for disabling features):** a typed
   registry of user-facing features and their external integrations, with a
   resolver as the single availability chokepoint. New `GET /api/features`
@@ -155,6 +164,12 @@ cannot.
   GHSA-85c8-ppgw-ccpr). Upgraded the frontend devDep to vitest 4.1.12
   (Node 20-compatible, matching the Docker builder); frontend `npm audit` is
   clean again.
+- **New advisory response (http-cache-semantics Vary matching):**
+  GHSA-f27v-pv5m-c5g6 (improperly matches Vary wildcard values, affecting
+  <4.3.0) surfaced in the backend transitive tree
+  (`podcast-index-api → got → cacheable-request`). Bumped to 4.3.0 via
+  `npm audit fix` within existing ranges — no manifest changes; backend
+  `npm audit` clean again.
 
 ### Performance
 

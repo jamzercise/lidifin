@@ -671,6 +671,21 @@
             "items": {
               "$ref": "#/components/schemas/PodcastEpisode"
             }
+          },
+          "lastRefreshed": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the feed was last refreshed from the source (G2)."
+          },
+          "autoRefresh": {
+            "type": "boolean",
+            "description": "Whether background feed refresh is enabled for this podcast."
+          },
+          "refreshInterval": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Per-podcast refresh interval in seconds (null = server default)."
           }
         }
       },
@@ -716,6 +731,21 @@
             "items": {
               "$ref": "#/components/schemas/PodcastEpisode"
             }
+          },
+          "lastRefreshed": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the feed was last refreshed from the source (G2)."
+          },
+          "autoRefresh": {
+            "type": "boolean",
+            "description": "Whether background feed refresh is enabled for this podcast."
+          },
+          "refreshInterval": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Per-podcast refresh interval in seconds (null = server default)."
           }
         }
       },

@@ -82,6 +82,9 @@ export function registerPodcastCrudRoutes(router: Router): void {
                 coverUrl: podcast.imageUrl,
                 feedUrl: podcast.feedUrl,
                 genres: [], // Podcast genres not yet stored in database
+                lastRefreshed: podcast.lastRefreshed,
+                autoRefresh: podcast.autoRefresh,
+                refreshInterval: podcast.refreshInterval,
                 autoDownloadEpisodes: false,
                 episodes: episodesWithProgress,
                 isSubscribed: true,
