@@ -164,6 +164,12 @@ cannot.
   GHSA-85c8-ppgw-ccpr). Upgraded the frontend devDep to vitest 4.1.12
   (Node 20-compatible, matching the Docker builder); frontend `npm audit` is
   clean again.
+- **New advisory response (http-cache-semantics Vary matching):**
+  GHSA-f27v-pv5m-c5g6 (improperly matches Vary wildcard values, affecting
+  <4.3.0) surfaced in the backend transitive tree
+  (`podcast-index-api → got → cacheable-request`). Bumped to 4.3.0 via
+  `npm audit fix` within existing ranges — no manifest changes; backend
+  `npm audit` clean again.
 
 ### Performance
 
