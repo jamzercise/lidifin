@@ -9,6 +9,7 @@ import { howlerEngine } from "@/lib/howler-engine";
 import { audioSeekEmitter } from "@/lib/audio-seek-emitter";
 import { dispatchQueryEvent } from "@/lib/query-events";
 import { getPositionController } from "@/lib/playback/controllerSingleton";
+import { shouldResumePosition } from "@/lib/playback/seekPolicy";
 import type { ContentKind } from "@/lib/playback/positionController";
 import {
     playbackStateMachine,
@@ -366,8 +367,9 @@ export const HowlerAudioElement = memo(function HowlerAudioElement() {
                     const posMs = await getPositionController().resume(kind, entityId);
                     if (loadIdRef.current !== loadId) return; // stale load
                     // Only resume-seek while playback sits at the start —
-                    // a user seek in the meantime wins.
-                    if (posMs > 2000 && howlerEngine.getCurrentTime() < 1.5) {
+                    // a user seek in the meantime wins. The guard policy
+                    // lives in seekPolicy.ts (pure, unit tested).
+                    if (shouldResumePosition(posMs, howlerEngine.getCurrentTime())) {
                         howlerEngine.seek(posMs / 1000);
                     }
                 } catch (err) {
@@ -626,24 +628,20 @@ export const HowlerAudioElement = memo(function HowlerAudioElement() {
         playbackStateMachine.forceTransition("LOADING");
 
         let streamUrl: string | null = null;
-        let startTime = 0;
 
         if (playbackType === "track" && currentTrack) {
             streamUrl = api.getStreamUrl(currentTrack.id);
         } else if (playbackType === "audiobook" && currentAudiobook) {
             streamUrl = api.getAudiobookStreamUrl(currentAudiobook.id);
-            startTime = currentAudiobook.progress?.currentTime || 0;
         } else if (playbackType === "podcast" && currentPodcast) {
             const [podcastId, episodeId] = currentPodcast.id.split(":");
             streamUrl = api.getPodcastEpisodeStreamUrl(podcastId, episodeId);
-            startTime = currentPodcast.progress?.currentTime || 0;
             podcastDebugLog("load podcast", {
                 currentPodcastId: currentPodcast.id,
                 podcastId,
                 episodeId,
                 title: currentPodcast.title,
                 podcastTitle: currentPodcast.podcastTitle,
-                startTime,
                 loadId: thisLoadId,
             });
         }
@@ -696,13 +694,12 @@ export const HowlerAudioElement = memo(function HowlerAudioElement() {
                     loadTimeoutRef.current = null;
                 }
 
-                if (startTime > 0) {
-                    howlerEngine.seek(startTime);
-                }
-
-                // N2: server-authoritative resume — covers fresh sessions
-                // where the in-memory progress hint is missing. Aborts on
-                // stale loads and never clobbers a user seek.
+                // N2: server-authoritative resume — the PositionController is
+                // the single owner of where playback resumes. Aborts on stale
+                // loads and never clobbers a user seek. The old in-memory
+                // `progress.currentTime` hint seek was removed: a stale hint
+                // could win over the fresher stored position via the
+                // engine-time guard.
                 resumeFromServer(thisLoadId);
 
                 if (playbackType === "podcast" || playbackType === "audiobook") {
@@ -714,7 +711,6 @@ export const HowlerAudioElement = memo(function HowlerAudioElement() {
                         durationHowler: howlerEngine.getDuration(),
                         howlerTime: howlerEngine.getCurrentTime(),
                         actualTime: howlerEngine.getActualCurrentTime(),
-                        startTime,
                         canSeek,
                     });
                 }

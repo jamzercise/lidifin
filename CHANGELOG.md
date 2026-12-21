@@ -29,6 +29,13 @@ cannot.
   load, and a localStorage mirror for crash resilience. Music position is
   persisted for the first time (ListeningState), and podcast episodes gain a
   `GET /api/podcasts/:podcastId/episodes/:episodeId/progress` resume lookup.
+- **N2 completion — playback decisions have a single owner:** podcast
+  episode-queue advancement moved out of the audio-controls context into a
+  pure, unit-tested `episodeQueue` module (shared with the position sinks'
+  entity-id parsing); seek clamping and the resume guard moved into a pure,
+  unit-tested `seekPolicy` module; and the in-memory resume hint that could
+  outrank a fresher stored position was removed — the `PositionController`
+  is now the only code path that decides where playback resumes.
 - **Feature registry (backend foundation for disabling features):** a typed
   registry of user-facing features and their external integrations, with a
   resolver as the single availability chokepoint. New `GET /api/features`

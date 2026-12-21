@@ -19,6 +19,8 @@ import {
 import { useAudioPlayback } from "./audio-playback-context";
 import { api } from "@/lib/api";
 import { audioSeekEmitter } from "./audio-seek-emitter";
+import { advanceEpisodeQueue, parsePodcastEntityId } from "./playback/episodeQueue";
+import { clampSeekTime } from "./playback/seekPolicy";
 
 function queueDebugEnabled(): boolean {
     try {
@@ -257,11 +259,11 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
             playback.setIsPlaying(true);
             state.setShuffleIndices([]);
 
-            if (audiobook.progress?.currentTime) {
-                playback.setCurrentTime(audiobook.progress.currentTime);
-            } else {
-                playback.setCurrentTime(0);
-            }
+            // UI init only — the PositionController is the single owner of the
+            // resume position (HowlerAudioElement.resumeFromServer reads it from
+            // the server). Starting the displayed time at 0 avoids a stale
+            // in-memory hint outranking the stored position.
+            playback.setCurrentTime(0);
         },
         [state, playback]
     );
@@ -277,11 +279,11 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
             playback.setIsPlaying(true);
             state.setShuffleIndices([]);
 
-            if (podcast.progress?.currentTime) {
-                playback.setCurrentTime(podcast.progress.currentTime);
-            } else {
-                playback.setCurrentTime(0);
-            }
+            // UI init only — the PositionController is the single owner of the
+            // resume position (HowlerAudioElement.resumeFromServer reads it from
+            // the server). Starting the displayed time at 0 avoids a stale
+            // in-memory hint outranking the stored position.
+            playback.setCurrentTime(0);
         },
         [state, playback]
     );
@@ -291,41 +293,26 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
     }, [playback]);
 
     const nextPodcastEpisode = useCallback(() => {
-        if (!state.podcastEpisodeQueue || state.podcastEpisodeQueue.length === 0) {
-            pause();
-            return;
-        }
+        // Queue-advance decisions live in the playback layer (pure, unit
+        // tested); this callback only applies the React state side effects.
+        const advance = advanceEpisodeQueue(state.currentPodcast?.id, state.podcastEpisodeQueue);
 
-        if (!state.currentPodcast) {
-            pause();
-            return;
-        }
-
-        // Extract episodeId from currentPodcast.id (format: "podcastId:episodeId")
-        const [podcastId, currentEpisodeId] = state.currentPodcast.id.split(":");
-        
-        // Find current episode index
-        const currentIndex = state.podcastEpisodeQueue.findIndex(
-            (ep) => ep.id === currentEpisodeId
-        );
-
-        // If there's a next episode, play it
-        if (currentIndex >= 0 && currentIndex < state.podcastEpisodeQueue.length - 1) {
-            const nextEpisode = state.podcastEpisodeQueue[currentIndex + 1];
-            // Build the podcast object for playback
+        if (advance.kind === "advance" && state.currentPodcast) {
+            const ref = parsePodcastEntityId(state.currentPodcast.id);
             playPodcast({
-                id: `${podcastId}:${nextEpisode.id}`,
-                title: nextEpisode.title,
+                id: ref ? `${ref.podcastId}:${advance.next.id}` : advance.next.id,
+                title: advance.next.title,
                 podcastTitle: state.currentPodcast.podcastTitle,
                 coverUrl: state.currentPodcast.coverUrl,
-                duration: nextEpisode.duration,
-                mimeType: nextEpisode.mimeType,
-                progress: nextEpisode.progress || null,
+                duration: advance.next.duration,
+                mimeType: advance.next.mimeType,
+                progress: advance.next.progress || null,
             });
         } else {
-            // Last episode, pause and clear queue
             pause();
-            state.setPodcastEpisodeQueue(null);
+            if (advance.kind === "end-of-queue") {
+                state.setPodcastEpisodeQueue(null);
+            }
         }
     }, [state, playPodcast, pause]);
 
@@ -688,14 +675,7 @@ export function AudioControlsProvider({ children }: { children: ReactNode }) {
                     : state.playbackType === "audiobook"
                     ? state.currentAudiobook?.duration || 0
                     : state.currentTrack?.duration || 0;
-            const maxDuration =
-                mediaDuration > 0 && playback.duration > 0
-                    ? Math.min(mediaDuration, playback.duration)
-                    : mediaDuration || playback.duration || 0;
-            const clampedTime =
-                maxDuration > 0
-                    ? Math.min(Math.max(time, 0), maxDuration)
-                    : Math.max(time, 0);
+            const clampedTime = clampSeekTime(time, mediaDuration, playback.duration);
 
             // Lock seek to prevent stale timeupdate events from overwriting optimistic update
             // This is especially important for podcasts where seeking may require audio reload
