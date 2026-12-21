@@ -10,6 +10,7 @@
  * controller and the React wiring never deal with seconds.
  */
 import type { ContentKind, PositionRecord } from "./positionController";
+import { parsePodcastEntityId } from "./episodeQueue";
 
 export interface PositionApiClient {
     request<T>(endpoint: string, options?: { method?: string; body?: string }): Promise<T>;
@@ -30,11 +31,13 @@ function is404(err: unknown): boolean {
 }
 
 function splitPodcastEntityId(entityId: string): { podcastId: string; episodeId: string } {
-    const idx = entityId.indexOf(":");
-    if (idx <= 0 || idx === entityId.length - 1) {
+    // Parsing lives in episodeQueue.ts (shared with the episode-queue decision
+    // logic); this keeps the sink's fail-loud contract on malformed ids.
+    const ref = parsePodcastEntityId(entityId);
+    if (!ref) {
         throw new Error(`Invalid podcast entity id: ${entityId}`);
     }
-    return { podcastId: entityId.slice(0, idx), episodeId: entityId.slice(idx + 1) };
+    return ref;
 }
 
 export function createPositionSinks(client: PositionApiClient): PositionSinks {
