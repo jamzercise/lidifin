@@ -3,6 +3,7 @@
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useAudioState } from "@/lib/audio-state-context";
 import { useAudioPlaybackState } from "@/lib/audio-playback-context";
 import { useCastAwareAudioControls } from "@/lib/useCastAwareAudioControls";
@@ -21,6 +22,33 @@ export function usePodcastActions(podcastId: string, sortedEpisodes?: Episode[])
 
     const [isSubscribing, setIsSubscribing] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [isRefreshingFeed, setIsRefreshingFeed] = useState(false);
+
+    // G2: manual feed refresh — the backend endpoint already existed; the UI
+    // never surfaced it. Toast the new-episode count and invalidate caches.
+    const handleRefreshFeed = useCallback(async () => {
+        setIsRefreshingFeed(true);
+        try {
+            const result = await api.refreshPodcast(podcastId);
+            const count = result?.newEpisodesCount ?? 0;
+            if (count > 0) {
+                toast.success(
+                    `Found ${count} new episode${count === 1 ? "" : "s"}`
+                );
+            } else {
+                toast.info("Feed is up to date");
+            }
+            queryClient.invalidateQueries({ queryKey: queryKeys.podcast(podcastId) });
+            queryClient.invalidateQueries({ queryKey: queryKeys.podcasts() });
+        } catch (error: unknown) {
+            console.error("Feed refresh error:", error);
+            toast.error(
+                error instanceof Error ? error.message : "Failed to refresh feed"
+            );
+        } finally {
+            setIsRefreshingFeed(false);
+        }
+    }, [podcastId, queryClient]);
 
     const handleSubscribe = useCallback(
         async (previewData: PodcastPreview | null) => {
@@ -131,6 +159,8 @@ export function usePodcastActions(podcastId: string, sortedEpisodes?: Episode[])
 
     return {
         isSubscribing,
+        isRefreshingFeed,
+        handleRefreshFeed,
         showDeleteConfirm,
         setShowDeleteConfirm,
         handleSubscribe,

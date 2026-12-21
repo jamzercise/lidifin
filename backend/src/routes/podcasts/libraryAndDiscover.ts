@@ -39,6 +39,9 @@ export function registerPodcastLibraryAndDiscoverRoutes(router: Router): void {
                         ? `/podcasts/${podcast.id}/cover`
                         : podcast.imageUrl, // Fallback to original URL if not cached
                     episodeCount: podcast.episodeCount,
+                    lastRefreshed: podcast.lastRefreshed,
+                    autoRefresh: podcast.autoRefresh,
+                    refreshInterval: podcast.refreshInterval,
                     autoDownloadEpisodes: false, // Per-podcast auto-download not yet implemented
                     episodes: podcast.episodes.map((ep) => ({
                         id: ep.id,

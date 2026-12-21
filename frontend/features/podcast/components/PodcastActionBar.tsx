@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Trash2, Plus, Loader2 } from "lucide-react";
+import { ExternalLink, Trash2, Plus, Loader2, RefreshCw } from "lucide-react";
 import type { ColorPalette } from "@/hooks/useImageColor";
 
 interface PodcastActionBarProps {
@@ -8,20 +8,24 @@ interface PodcastActionBarProps {
     feedUrl?: string;
     colors: ColorPalette | null;
     isSubscribing: boolean;
+    isRefreshingFeed?: boolean;
     showDeleteConfirm: boolean;
     onSubscribe: () => void;
     onRemove: () => void;
     onShowDeleteConfirm: (show: boolean) => void;
+    onRefreshFeed?: () => void;
 }
 
 export function PodcastActionBar({
     isSubscribed,
     feedUrl,
     isSubscribing,
+    isRefreshingFeed = false,
     showDeleteConfirm,
     onSubscribe,
     onRemove,
     onShowDeleteConfirm,
+    onRefreshFeed,
 }: PodcastActionBarProps) {
     return (
         <div className="flex items-center gap-4">
@@ -61,6 +65,25 @@ export function PodcastActionBar({
 
             {/* Spacer */}
             <div className="flex-1" />
+
+            {/* Refresh Feed Button - G2 */}
+            {isSubscribed && onRefreshFeed && (
+                <button
+                    onClick={onRefreshFeed}
+                    disabled={isRefreshingFeed}
+                    className="flex items-center gap-2 px-4 py-2 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-all text-sm disabled:opacity-50"
+                    title="Refresh feed for new episodes"
+                >
+                    {isRefreshingFeed ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                        <RefreshCw className="w-4 h-4" />
+                    )}
+                    <span className="hidden md:inline">
+                        {isRefreshingFeed ? "Refreshing…" : "Refresh"}
+                    </span>
+                </button>
+            )}
 
             {/* Remove Podcast Button */}
             {isSubscribed && (

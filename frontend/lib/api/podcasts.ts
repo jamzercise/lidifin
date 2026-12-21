@@ -20,6 +20,7 @@ declare module "./client" {
         getPodcastsByGenrePaginated(genreId: number, limit?: number, offset?: number): Promise<ApiData[]>;
         subscribePodcast(feedUrl: string, itunesId?: string): Promise<{ success: boolean; podcast?: ApiData }>;
         removePodcast(podcastId: string): Promise<{ success: boolean; message: string }>;
+        refreshPodcast(podcastId: string): Promise<{ success: boolean; refreshed: boolean; newEpisodesCount: number; totalEpisodes: number }>;
         getHomepageTopPodcasts(limit?: number): Promise<ApiData[]>;
     }
 }
@@ -114,6 +115,10 @@ ApiClient.prototype.subscribePodcast = async function (this: ApiClient, feedUrl:
 
 ApiClient.prototype.removePodcast = async function (this: ApiClient, podcastId: string) {
     return this.request(`/podcasts/${podcastId}/unsubscribe`, { method: "DELETE" });
+};
+
+ApiClient.prototype.refreshPodcast = async function (this: ApiClient, podcastId: string) {
+    return this.request(`/podcasts/${encodeURIComponent(podcastId)}/refresh`);
 };
 
 ApiClient.prototype.getHomepageTopPodcasts = async function (this: ApiClient, limit = 6) {

@@ -14,6 +14,10 @@ interface PodcastHeroProps {
     colors: ColorPalette | null;
     episodeCount: number;
     inProgressCount: number;
+    /** G2: feed freshness label, e.g. "Feed synced 5m ago". */
+    syncedLabel?: string;
+    /** G2: amber styling when the feed has exceeded its refresh interval. */
+    staleFeed?: boolean;
     children?: ReactNode;
 }
 
@@ -26,6 +30,8 @@ export function PodcastHero({
     colors,
     episodeCount,
     inProgressCount,
+    syncedLabel,
+    staleFeed,
     children,
 }: PodcastHeroProps) {
     return (
@@ -113,6 +119,18 @@ export function PodcastHero({
                                     <span className="mx-1">•</span>
                                     <span className="text-[#B1D2C3]">
                                         {inProgressCount} in progress
+                                    </span>
+                                </>
+                            )}
+                            {syncedLabel && (
+                                <>
+                                    <span className="mx-1">•</span>
+                                    <span
+                                        className={
+                                            staleFeed ? "text-amber-400/80" : "text-white/50"
+                                        }
+                                    >
+                                        {syncedLabel}
                                     </span>
                                 </>
                             )}
