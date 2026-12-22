@@ -1,5 +1,14 @@
 import { ApiClient, ApiData, ServiceTestResult } from "./client";
 
+/** One entry of the settings audit trail (GET /api/system-settings/changes). */
+export interface SettingsChangeEntry {
+    field: string;
+    oldValue: string | null;
+    newValue: string | null;
+    actor: string;
+    at: string;
+}
+
 /**
  * Soulseek downloads are accepted, not completed, by the API. A search takes 45s
  * and each transfer attempt adds 30-60s, so the backend queues a DownloadJob and
@@ -20,6 +29,7 @@ declare module "./client" {
         updateSettings(settings: ApiData): Promise<ApiData>;
         getFeatures(): Promise<{ musicCNN: boolean; vibeEmbeddings: boolean }>;
         getSystemSettings(): Promise<ApiData>;
+        getSystemSettingsChanges(limit?: number): Promise<{ changes: SettingsChangeEntry[] }>;
         updateSystemSettings(settings: ApiData): Promise<ApiData>;
         clearAllCaches(): Promise<ApiData>;
         cleanupStaleJobs(): Promise<{
@@ -105,6 +115,11 @@ ApiClient.prototype.getFeatures = async function (this: ApiClient) {
 // System Settings
 ApiClient.prototype.getSystemSettings = async function (this: ApiClient) {
     return this.request("/system-settings");
+};
+
+ApiClient.prototype.getSystemSettingsChanges = async function (this: ApiClient, limit?: number) {
+    const query = limit && limit > 0 ? `?limit=${encodeURIComponent(String(limit))}` : "";
+    return this.request(`/system-settings/changes${query}`);
 };
 
 ApiClient.prototype.updateSystemSettings = async function (this: ApiClient, settings: ApiData) {

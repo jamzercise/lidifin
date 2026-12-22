@@ -27,6 +27,7 @@ import { AIServicesSection } from "@/features/settings/components/sections/AISer
 import { StoragePathsSection } from "@/features/settings/components/sections/StoragePathsSection";
 import { CacheSection } from "@/features/settings/components/sections/CacheSection";
 import { UserManagementSection } from "@/features/settings/components/sections/UserManagementSection";
+import { SettingsAuditSection } from "@/features/settings/components/sections/SettingsAuditSection";
 import { FeaturesSection } from "@/features/settings/components/sections/FeaturesSection";
 import { IntegrationsSection } from "@/features/settings/components/sections/IntegrationsSection";
 
@@ -47,6 +48,7 @@ const sidebarItems: SidebarItem[] = [
     { id: "storage", label: "Storage", adminOnly: true },
     { id: "cache", label: "Cache & Automation", adminOnly: true },
     { id: "users", label: "Users", adminOnly: true },
+    { id: "change-log", label: "Change Log", adminOnly: true },
 ];
 
 export default function SettingsPage() {
@@ -237,6 +239,7 @@ export default function SettingsPage() {
 
                         {/* User Management */}
                         <UserManagementSection />
+                    <SettingsAuditSection />
                     </>
                 )}
 

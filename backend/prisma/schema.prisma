@@ -121,6 +121,19 @@ model SystemSettings {
   audiomuseOllamaUrl          String? // optional Ollama URL override (e.g. http://host.docker.internal:11434/api/generate)
 }
 
+// G3: settings audit trail — append-only record of admin settings changes.
+// Secret fields are stored presence-only ("set"/"unset"); values never land here.
+model SettingsChangeLog {
+  id        String   @id @default(cuid())
+  field     String
+  oldValue  String?
+  newValue  String?
+  actor     String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
 model Artist {
   id                  String                   @id @default(cuid())
   mbid                String                   @unique

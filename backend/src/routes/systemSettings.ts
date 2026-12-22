@@ -10,6 +10,11 @@ import {
 } from "../utils/systemSettings";
 import { queueCleaner } from "../jobs/queueCleaner";
 import { encrypt } from "../utils/encryption";
+import {
+    diffSettingsChanges,
+    recordSettingsChanges,
+    SECRET_SETTINGS_FIELDS,
+} from "../services/settingsAudit";
 
 const router = Router();
 
@@ -166,6 +171,33 @@ router.get("/", async (req, res) => {
     }
 });
 
+// GET /system-settings/changes — recent settings audit trail (admin-only via
+// router guards). Newest first; limit clamped to 1..200 (default 50).
+router.get("/changes", async (req, res) => {
+    try {
+        const rawLimit = parseInt(String(req.query.limit ?? ""), 10);
+        const limit = Number.isFinite(rawLimit)
+            ? Math.min(Math.max(rawLimit, 1), 200)
+            : 50;
+        const changes = await prisma.settingsChangeLog.findMany({
+            orderBy: { createdAt: "desc" },
+            take: limit,
+        });
+        res.json({
+            changes: changes.map((c) => ({
+                field: c.field,
+                oldValue: c.oldValue,
+                newValue: c.newValue,
+                actor: c.actor,
+                at: c.createdAt.toISOString(),
+            })),
+        });
+    } catch (error) {
+        logger.error("Get settings change log error:", error);
+        res.status(500).json({ error: "Failed to get settings change log" });
+    }
+});
+
 // POST /system-settings
 router.post("/", async (req, res) => {
     try {
@@ -195,23 +227,12 @@ router.post("/", async (req, res) => {
         // secret it isn't changing. Treat empty/undefined as "keep existing"
         // and only encrypt + persist secrets that were actually provided.
         // This prevents a normal settings save from wiping stored credentials.
-        const SECRET_FIELDS = [
-            "lidarrApiKey",
-            "lidarrWebhookSecret",
-            "openaiApiKey",
-            "fanartApiKey",
-            "lastfmApiKey",
-            "audiobookshelfApiKey",
-            "soulseekPassword",
-            "spotifyClientSecret",
-            "audiomuseApiKey",
-            "jellyfinApiKey",
-            "jellyfinPassword",
-        ] as const;
+        // SECRET_SETTINGS_FIELDS lives in services/settingsAudit.ts — the
+        // single source of truth for both encryption and audit redaction.
 
         const encryptedData: any = { ...data };
 
-        for (const field of SECRET_FIELDS) {
+        for (const field of SECRET_SETTINGS_FIELDS) {
             const value = (data as Record<string, unknown>)[field];
             if (typeof value === "string" && value.trim() !== "") {
                 encryptedData[field] = encrypt(value);
@@ -225,6 +246,24 @@ router.post("/", async (req, res) => {
             encryptedData.jellyfinUsername = data.jellyfinUsername || null;
         if (data.jellyfinUserId !== undefined)
             encryptedData.jellyfinUserId = data.jellyfinUserId || null;
+
+        // G3: settings audit trail. Diff what is about to be persisted against
+        // the stored row and record who changed what. Secret fields are logged
+        // presence-only; values never leave the server. Best-effort — a failed
+        // audit write must never fail the save.
+        try {
+            const beforeRow = await prisma.systemSettings.findUnique({
+                where: { id: "default" },
+            });
+            const changes = diffSettingsChanges(
+                beforeRow as unknown as Record<string, unknown> | null,
+                encryptedData
+            );
+            const actor = req.user?.username || req.user?.id || "unknown";
+            await recordSettingsChanges(changes, actor);
+        } catch (error) {
+            logger.warn("[system-settings] Failed to record audit trail:", error);
+        }
 
         const settings = await prisma.systemSettings.upsert({
             where: { id: "default" },
