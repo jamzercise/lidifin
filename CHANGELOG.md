@@ -22,6 +22,13 @@ cannot.
 
 ### Added
 
+- **Settings audit trail (G3):** system-settings changes are now recorded in
+  an append-only log and surfaced in an admin-only "Change Log" section on
+  the Settings page. Non-secret fields log as `old → new` with the acting
+  admin and timestamp; secret fields (API keys, passwords) log presence-only
+  — `set`/`unset` transitions, never the value. New admin-only
+  `GET /api/system-settings/changes` (limit 1–200, newest first). Logging
+  is best-effort: a failure to write the log never breaks a settings save.
 - **Cross-session listening position persistence (N2):** a
   `PositionController` owned by the player now persists listening positions
   for music, podcasts, and audiobooks — throttled server writes, immediate
