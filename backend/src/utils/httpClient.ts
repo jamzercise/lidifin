@@ -36,7 +36,7 @@ export function headerToString(
     }
 }
 
-const DEFAULT_UA = "Lidifin/1.0.6 (https://github.com/jamzercise/lidifin)";
+const DEFAULT_UA = "Lidifin/1.0.7 (https://github.com/jamzercise/lidifin)";
 const DEFAULT_TIMEOUT = 15_000;
 
 const DEFAULT_MAX_RETRIES = 3;

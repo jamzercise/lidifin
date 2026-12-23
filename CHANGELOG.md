@@ -13,10 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > predating them chronologically. Issue links in those entries point at the
 > upstream repository.
 
-## [Unreleased]
+## [1.0.7] - 2026-12-23
 
-Everything below has landed on `main` since `1.0.6` (2026-03-08) and is not yet
-tagged. The headline change is that Lidifin became Jellyfin-first: Jellyfin is
+Everything below has landed on `main` since `1.0.6` (2026-03-08). The headline change is that Lidifin became Jellyfin-first: Jellyfin is
 now the authoritative library, and the local database holds only what Jellyfin
 cannot.
 
