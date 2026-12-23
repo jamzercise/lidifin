@@ -215,7 +215,7 @@ Only the frontend is reachable from outside the container. It proxies `/api/*` t
 
 ```bash
 docker pull jamzercise/lidifin:latest
-docker pull jamzercise/lidifin:v1.0.6   # or a specific version
+docker pull jamzercise/lidifin:v1.0.7   # or a specific version
 ```
 
 **Nightly** — built on every push to `main`, may be unstable:
